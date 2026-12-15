@@ -53,6 +53,7 @@
   .chain li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .dot { flex: 0 0 14px; height: 14px; border-radius: 50%; margin-top: 4px; }
   .dot.correct { background: var(--ok); } .dot.over { background: var(--bad); } .dot.under { background: var(--warn); }
+  .card { min-width: 0; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
   th { background: #f1e7d8; }
@@ -86,7 +87,7 @@
   const NAME = { F: "Fully achieved", P: "Partially achieved", N: "Not achieved" };
   const allTasks = C.mornings.flatMap(m => m.tasks.map(t => Object.assign({ morning: m.id, unit: m.unit }, t)));
 
-  const state = { screen: "start", morning: 0, task: 0, risk: 30, redShown: false, answers: {}, transfer: null, startedAt: null };
+  const state = { screen: "start", morning: 0, task: 0, risk: 30, checks: {}, answers: {}, transfer: null, startedAt: null };
   const app = document.getElementById("app");
 
   /* ---------- tiny DOM helper ---------- */
@@ -102,7 +103,7 @@
     if (String(n.textContent).includes("TODO") && ["p", "div", "span", "li", "td"].includes(tag) && !n.children.length) n.classList.add("todo");
     return n;
   }
-  function screen(...nodes) { app.replaceChildren(...nodes); window.scrollTo(0, 0); }
+  function screen(...nodes) { app.replaceChildren(...nodes.flat()); window.scrollTo(0, 0); }
 
   /* ---------- gauge ---------- */
   function riskColor(v) { return v >= 70 ? "var(--bad)" : v >= 45 ? "var(--warn)" : "var(--ok)"; }
@@ -110,9 +111,9 @@
     const v = state.risk, svg = document.getElementById("gauge");
     const a = Math.PI * (1 - v / 100), x = 50 + 38 * Math.cos(a), y = 50 - 38 * Math.sin(a);
     svg.innerHTML =
-      '<path d="M8 50 A42 42 0 0 1 36 10.5" stroke="#2e7d4f" stroke-width="9" fill="none"/>' +
-      '<path d="M36 10.5 A42 42 0 0 1 72 13.5" stroke="#c27c0e" stroke-width="9" fill="none"/>' +
-      '<path d="M72 13.5 A42 42 0 0 1 92 50" stroke="#b3261e" stroke-width="9" fill="none"/>' +
+      '<path d="M8 50 A42 42 0 0 1 43.43 8.52" stroke="#2e7d4f" stroke-width="9" fill="none"/>' +
+      '<path d="M43.43 8.52 A42 42 0 0 1 74.69 16.02" stroke="#c27c0e" stroke-width="9" fill="none"/>' +
+      '<path d="M74.69 16.02 A42 42 0 0 1 92 50" stroke="#b3261e" stroke-width="9" fill="none"/>' +
       `<line x1="50" y1="50" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2b2620" stroke-width="3" stroke-linecap="round"/>` +
       '<circle cx="50" cy="50" r="4" fill="#2b2620"/>';
     const lab = document.getElementById("gaugeLabel");
@@ -142,9 +143,31 @@
       el("div", { class: "card" }, el("h2", null, "How to play"),
         el("ul", { class: "rules" }, C.rules.map(r => el("li", null, r))),
         el("p", { class: "small muted", style: "margin-top:10px" }, C.ratingScaleNote),
-        el("p", { class: "small muted" }, "Takes about 30–45 minutes. Three mornings, " + allTasks.length + " ratings, then a short transfer task.")),
-      el("div", { class: "actions" }, el("button", { class: "primary", onclick: () => { state.startedAt = Date.now(); state.screen = "morning"; render(); } }, "Start Morning 1 →"))
+        el("p", { class: "small muted" }, "Takes about 30–45 minutes. Pre-test, three mornings, " + allTasks.length + " ratings, a transfer task and a post-test.")),
+      el("div", { class: "actions" }, el("button", { class: "primary", onclick: () => { state.startedAt = Date.now(); renderCheck("pre"); } }, "Start pre-test →"))
     );
+  }
+
+  function renderCheck(stage) {
+    const pre = stage === "pre";
+    const title = pre ? "Pre-test" : "Post-test";
+    setProgress(title);
+    const answers = [];
+    const submit = el("button", { class: "primary", disabled: true, onclick: () => {
+      state.checks[stage] = C.checks.map((q, i) => answers[i] === q[3]);
+      state.screen = pre ? "morning" : "report";
+      render();
+    } }, pre ? "Start Morning 1 →" : "See my assessment report →");
+    screen(el("div", { class: "card" }, el("h2", null, title),
+      el("p", null, "Choose one answer per question. Both scores appear in your final report.")),
+      C.checks.map(([, prompt, options], i) => el("fieldset", { class: "card" },
+        el("legend", null, (i + 1) + ". " + prompt),
+        options.map((option, j) => el("label", { style: "display:block;padding:6px;cursor:pointer" },
+          el("input", { type: "radio", name: "q" + i, onchange: () => {
+            answers[i] = j;
+            submit.disabled = !C.checks.every((_, k) => answers[k] != null);
+          } }), " " + option)))),
+      el("div", { class: "actions" }, submit));
   }
 
   /* ---------- morning ---------- */
@@ -175,7 +198,7 @@
         onclick: () => { draft.rating = r; renderMorning(); } }, NAME[r])));
 
     const chips = el("div", { class: "chips" }, m.evidenceIds.map(id => {
-      const cb = el("input", { type: "checkbox", disabled: !!answered, onchange: e => { e.target.checked ? draft.tags.add(id) : draft.tags.delete(id); confirmBtn.disabled = !canConfirm(); } });
+      const cb = el("input", { type: "radio", name: "evidence", disabled: !!answered, onchange: () => { draft.tags = new Set([id]); confirmBtn.disabled = !canConfirm(); } });
       cb.checked = draft.tags.has(id);
       return el("label", null, cb, `${id} · ${C.evidence[id].title}`);
     }));
@@ -187,7 +210,7 @@
       el("h2", null, t.goal),
       el("p", null, t.question),
       el("h3", { style: "margin-top:6px" }, "1. Your rating"), rateBtns,
-      el("h3", null, "2. Tag the evidence that supports your rating"), chips,
+      el("h3", null, "2. Select the strongest supporting evidence"), chips,
       answered ? feedbackBox(t, answered) : el("div", { class: "actions" }, confirmBtn)
     );
     if (answered) taskPanel.append(el("div", { class: "actions" }, el("button", { class: "primary", onclick: nextTask }, nextLabel())));
@@ -200,20 +223,19 @@
     const diff = LEVEL[draft.rating] - LEVEL[t.expert];
     const result = diff > 0 ? "over" : diff < 0 ? "under" : "correct";
     const missedKey = t.keyEvidence.filter(id => !draft.tags.has(id));
-    // gauge: over-rated +2, under-rated +1, correct -1 (x10); +5 if no key evidence was tagged
-    let delta = result === "over" ? 20 : result === "under" ? 10 : -10;
-    if (missedKey.length === t.keyEvidence.length) delta += 5;
-    const before = state.risk;
-    state.risk = Math.max(5, Math.min(100, state.risk + delta));
-    const turnedRed = before < 70 && state.risk >= 70;
-    state.answers[t.id] = { rating: draft.rating, tags: [...draft.tags], result, missedKey, turnedRed };
+    const supported = missedKey.length === 0;
+    // Missing the gust boundary in T6 triggers the critical incident scenario.
+    const critical = t.id === "T6" && result === "over";
+    const delta = result === "over" ? 20 : result === "under" ? 10 : supported ? -10 : 5;
+    state.risk = Math.max(critical ? 70 : 5, Math.min(100, state.risk + delta));
+    state.answers[t.id] = { rating: draft.rating, tags: [...draft.tags], result, supported };
     renderMorning();
   }
 
   function feedbackBox(t, a) {
     const head = { correct: "Correct rating", over: "Over-rated", under: "Under-rated" }[a.result];
-    const box = el("div", { class: "fb " + a.result },
-      el("h3", null, head),
+    const box = el("div", { class: "fb " + (!a.supported && a.result === "correct" ? "under" : a.result) },
+      el("h3", null, head + (a.supported ? "" : " · Evidence mismatch")),
       el("p", { class: "small" }, `Your rating: ${NAME[a.rating]}. Expert rating: ${NAME[t.expert]}.`),
       el("p", null, t.why),
       el("div", { class: "box" }, el("b", null, "Key evidence"),
@@ -223,7 +245,15 @@
     if (a.result === "over") box.append(el("div", { class: "box" }, el("b", null, "Misconception: " + t.misconception.label), el("span", null, t.misconception.text)));
     if (a.result === "under" && t.under) box.append(el("div", { class: "box" }, el("b", null, "Why it is not lower"), el("span", null, t.under)));
     box.append(el("div", { class: "box" }, el("b", null, "What Level 2 would look like at Peribaca Sky"), el("span", null, t.practice)));
-    if (a.turnedRed) box.append(el("div", { class: "redalert", role: "alert" }, `The gauge is red. Missed goal: ${t.processArea}: ${t.goal}. A weak practice was accepted as strong, so the risk that let the app say "fly" stays hidden.`));
+    if (state.risk >= 70 && (a.result !== "correct" || !a.supported)) {
+      const reason = a.result === "over" ? "You gave more credit than the evidence supports."
+        : a.result === "under" ? "You gave too little credit for the practices in place."
+        : "Your rating matches, but the selected evidence does not justify it.";
+      box.append(el("div", { class: "redalert", role: "alert" }, "High risk · " + t.goal + ". " + reason));
+    }
+    if (t.id === "T6" && a.result === "over") box.append(el("div", { class: "box" },
+      el("b", null, "05:00 · Incident replay"),
+      "The simulator sent no gusts. No test covered 19, 20 or 21 km/h. At 24 km/h the app cleared 12 flights and the pilot cancelled them. The subsequent fix was closed without a retest."));
     return box;
   }
 
@@ -250,12 +280,14 @@
       el("div", { class: "card" }, el("h2", null, "Morning briefing: replaying the gusty morning"), el("p", null, C.briefing.intro)),
       el("div", { class: "card" }, el("h3", null, `${C.briefing.evidenceId} · ${e.title}`), el("div", { class: "reader" + (e.body.includes("TODO") ? " todo" : "") }, e.body)),
       el("div", { class: "card" }, el("h3", null, "The chain behind \"fly\""),
-        el("p", { class: "small muted" }, "Green: you rated it like the expert. Red: you over-rated a weak practice. Orange: you under-rated it."),
+        el("p", { class: "small muted" }, "Green: rating and evidence match. Red: you over-rated a weak practice. Orange: low rating or evidence mismatch."),
         el("ol", { class: "chain" }, allTasks.map(t => {
           const a = state.answers[t.id];
-          return el("li", null, el("span", { class: "dot " + a.result }),
+          return el("li", null, el("span", { class: "dot " + (!a.supported && a.result === "correct" ? "under" : a.result) }),
             el("div", null, el("b", null, `${t.unit} · ${t.goal}`),
-              el("div", { class: "small" }, `You: ${NAME[a.rating]} · Expert: ${NAME[t.expert]}`)));
+              el("div", { class: "small" }, `You: ${NAME[a.rating]} · Expert: ${NAME[t.expert]}`),
+              !a.supported && el("div", null, "Evidence mismatch"),
+              (a.result !== "correct" || !a.supported) && el("p", null, t.why)));
         })),
         el("p", { style: "margin-top:12px" }, C.briefing.chainNote)),
       el("div", { class: "actions" }, el("button", { class: "primary", onclick: () => { state.screen = "transfer"; render(); } }, "Transfer task →"))
@@ -295,9 +327,13 @@
   function renderTransferResult() {
     const T = C.transfer, tr = state.transfer;
     const total = el("p", { style: "font-weight:600" });
-    const updateTotal = () => { const done = tr.scores.filter(x => x != null); total.textContent = `Your score: ${done.reduce((a, b) => a + b, 0)} / ${T.rubric.length * 2}` + (done.length < T.rubric.length ? " (score every part)" : ""); };
+    const next = el("button", { class: "primary", disabled: true, onclick: () => renderCheck("post") }, "Start post-test →");
+    const ceiling = i => i >= T.items.length ? 2 : 2 - Math.abs(LEVEL[tr.ratings[i]] - LEVEL[T.items[i].expert]);
+    const updateTotal = () => {
+      next.disabled = tr.scores.some(x => x == null);
+ const done = tr.scores.filter(x => x != null); total.textContent = `Your score: ${done.reduce((a, b) => a + b, 0)} / ${T.rubric.length * 2}` + (done.length < T.rubric.length ? " (score every part)" : ""); };
     const scoreSel = i => el("select", { "aria-label": "Score for " + T.rubric[i].part, onchange: e => { tr.scores[i] = e.target.value === "" ? null : Number(e.target.value); updateTotal(); } },
-      el("option", { value: "" }, "–"), [2, 1, 0].map(n => el("option", { value: n }, String(n))));
+      el("option", { value: "" }, "–"), [2, 1, 0].filter(n => n <= ceiling(i)).map(n => el("option", { value: n }, String(n))));
     updateTotal();
     screen(
       el("div", { class: "card" }, el("h2", null, "Transfer task: feedback"),
@@ -309,10 +345,11 @@
         el("p", null, tr.action), el("p", { class: "small muted" }, `Owner: ${tr.owner} · Due: ${tr.due}`),
         el("div", { class: "box" }, el("b", null, "Example of a 2-point action"), el("span", null, T.modelAction))),
       el("div", { class: "card" }, el("h3", null, "Score yourself with the rubric"),
+        el("p", null, "Rating accuracy limits the available points. Use the rubric to judge your reasons and corrective action. Score all four parts to continue."),
         el("table", null, el("tr", null, el("th", null, "Part"), el("th", null, "2 points"), el("th", null, "1 point"), el("th", null, "0 points"), el("th", null, "Your score")),
           T.rubric.map((r, i) => el("tr", null, el("td", null, r.part), el("td", null, r.two), el("td", null, r.one), el("td", null, r.zero), el("td", null, scoreSel(i))))),
         total),
-      el("div", { class: "actions" }, el("button", { class: "primary", onclick: () => { state.screen = "report"; render(); } }, "See my assessment report →"))
+      el("div", { class: "actions" }, next)
     );
   }
 
@@ -325,14 +362,20 @@
     const tr = state.transfer, scored = tr.scores.filter(x => x != null), tp = scored.reduce((a, b) => a + b, 0);
     screen(
       el("div", { class: "card" }, el("h2", null, "Your assessment report"),
+        el("p", null, "Pre-test: " + state.checks.pre.filter(Boolean).length + "/8 · Post-test: " + state.checks.post.filter(Boolean).length + "/8"),
+        ["Evidence-based assessment", "Risk and environment analysis", "Corrective actions"].map((label, i) => {
+          const scores = stage => state.checks[stage].filter((_, j) => C.checks[j][0] === i + 1);
+          return el("p", { class: "small" }, label + " · " + scores("pre").filter(Boolean).length + " → " + scores("post").filter(Boolean).length + " of " + scores("post").length);
+        }),
+        el("p", null, allTasks.filter(t => state.answers[t.id].supported && state.answers[t.id].result === "correct").length + " of 9 match both rating and evidence."),
         el("p", null, `${counts.correct} of ${allTasks.length} ratings match the expert. Over-rated: ${counts.over}. Under-rated: ${counts.under}.`),
         el("p", { class: "small muted" }, `Transfer task (self-scored): ${tp} / ${tr.scores.length * 2}` + (scored.length < tr.scores.length ? " (not all parts scored)" : "") + (mins != null ? ` · Time: ${mins} min` : ""))),
       el("div", { class: "card" }, el("table", null,
-        el("tr", null, el("th", null, "Unit"), el("th", null, "Goal"), el("th", null, "You"), el("th", null, "Expert"), el("th", null, "Result"), el("th", null, "Key evidence")),
+        el("tr", null, el("th", null, "Unit"), el("th", null, "Goal"), el("th", null, "You"), el("th", null, "Expert"), el("th", null, "Result"), el("th", null, "Your evidence / Key evidence")),
         allTasks.map(t => { const a = state.answers[t.id];
           return el("tr", null, el("td", null, t.unit), el("td", null, t.goal), el("td", null, NAME[a.rating]), el("td", null, NAME[t.expert]),
             el("td", { class: "res-" + a.result }, { correct: "Match", over: "Over-rated", under: "Under-rated" }[a.result]),
-            el("td", null, t.keyEvidence.map(id => `${id} ${C.evidence[id].title}`).join(", "))); }))),
+            el("td", null, a.tags.join(", ") + (a.supported ? " ✓ / " : " ✗ / "), t.keyEvidence.map(id => `${id} ${C.evidence[id].title}`).join(", "))); }))),
       el("div", { class: "actions" },
         el("button", { onclick: () => window.print() }, "Print / save as PDF"),
         el("button", { class: "primary", onclick: () => location.reload() }, "Play again"))

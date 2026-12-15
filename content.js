@@ -22,10 +22,30 @@ const CONTENT = {
     "You are the outside test lead the company hired after the incident. Over three mornings you will look at the evidence and decide how well Peribaca Sky's testing meets TMMi Level 2. At the end, you will see how your ratings explain what went wrong."
   ],
 
+  // [learning outcome, prompt, options, correct option (zero-based)]
+  checks: [
+    [1, "A policy sets test goals but stays in a private folder. How would you rate the policy goal?",
+      ["Fully achieved", "Partially achieved", "Not achieved"], 1],
+    [1, "What best demonstrates that a signed test plan addresses product risks?",
+      ["A second signature", "A recent approval date", "Tests linked to identified and prioritized risks"], 2],
+    [1, "Which evidence supports closing a defect after a fix?",
+      ["A documented decision and successful retest", "A Closed status", "A developer’s estimate"], 0],
+    [2, "A gust of 20 km/h triggers a stop. Which values best test that boundary?",
+      ["5, 10, 15", "19, 20, 21", "20, 25, 30"], 1],
+    [2, "Why can all planned tests pass while a gust defect survives?",
+      ["The report was signed late", "The team ran too many tests", "The risk assessment omitted gusts and the simulator sends none"], 2],
+    [2, "Which result shows that a high pass rate can hide release risk?",
+      ["A critical sensor defect remains open", "All exit criteria are met", "All critical risks have passing tests"], 0],
+    [3, "Which action has an owner, a deadline and a way to verify completion?",
+      ["Discuss coverage next week", "Mina will add gust tests by 12 May and attach the run log", "Add tests by 12 May"], 1],
+    [3, "How should a lead follow up on an assigned simulator fix?",
+      ["Close it at the deadline", "Close it when coding starts", "Check replay results against requirements and record the outcome"], 2]
+  ],
+
   rules: [
     "Average wind of 15 km/h or more, or gusts of 20 km/h or more, means \"don't fly\".",
     "Each morning you open an evidence pack and rate TMMi goals as Fully, Partially or Not achieved.",
-    "Before a rating is accepted, tag the evidence that supports it.",
+    "Before a rating is accepted, select the strongest supporting item. Only a matching rating with the right evidence lowers risk.",
     "Watch the wind-risk gauge: over-rating a weak practice pushes it toward red."
   ],
 
@@ -174,6 +194,7 @@ Technique column: empty for all 140 cases.` },
       body:
 `TEST-ENV-02 setup
 Written by a mobile developer, 20 January. Reviewer: –
+Requirements record: none. Setup chosen by the developer without input from pilots or operations.
 
 The real sensor gateway cannot be reached from the test network, so TEST-ENV-02 uses the WindSim mock (v1.2). WindSim returns the same reading for all six sites every time: wind 8 km/h, gust field empty. This is enough to check that the decision screen works.
 
@@ -270,7 +291,7 @@ Nobody from the software side has ever asked us what conditions we fly in, or co
     {
       id: 3, unit: "K3", title: "Morning 3: The test team's own work",
       story: "05:00, 17 March. Today you open the test team's own work: what they tested, where they tested it, and how they handled the bug. Rate four goals.",
-      evidenceIds: ["E7", "E8", "E9", "E10"],
+      evidenceIds: ["E7", "E8", "E9"],
       tasks: [
         { id: "T6", processArea: "Test Design and Execution", goal: "Perform test analysis and design",
           question: "There are 140 test cases and 134 passed. How well is test analysis and design done?",
@@ -294,7 +315,7 @@ Nobody from the software side has ever asked us what conditions we fly in, or co
 
         { id: "T8", processArea: "Test Environment", goal: "Develop test environment requirements",
           question: "TEST-ENV-02 was set up and is used for every test run. How well were the test environment requirements developed?",
-          expert: "N", keyEvidence: ["E8", "E10"],
+          expert: "N", keyEvidence: ["E8"],
           why: "No one gathered what the environment must provide (practice: elicit test environment and generic test data needs), and no requirements were written or analyzed. The pilots, who know the real conditions, were never asked.",
           tmmiRef: "TMMi v2.0, 2.5 Test Environment, G1 \"Develop Test Environment Requirements\", p. 61. Practices: P1.1 Elicit test environment and generic test data needs (p. 61), P1.2 Develop test environment and generic test data requirements (p. 61), P1.3 Analyze test environment and generic test data requirements (p. 62).",
           misconception: { label: "\"If the environment runs, it is good enough.\"",
@@ -304,12 +325,12 @@ Nobody from the software side has ever asked us what conditions we fly in, or co
         { id: "T9", processArea: "Test Environment", goal: "Perform test environment implementation",
           question: "Look at how TEST-ENV-02 was built and checked. How well is the test environment implementation done?",
           expert: "P", keyEvidence: ["E8"],
-          why: "The environment was implemented and runs, and it has generic test data. But the data is one fixed calm reading, and no smoke test was specified or performed.",
+          why: "The environment was implemented and runs, and it has generic test data. But the data is one fixed calm reading, and there is no evidence of a pre-cycle smoke test.",
           tmmiRef: "TMMi v2.0, 2.5 Test Environment, G2 \"Perform Test Environment Implementation\", p. 62. Practices: P2.1 Implement the test environment (p. 62), P2.2 Create generic test data (p. 63), P2.3 Specify test environment smoke test (p. 63), P2.4 Perform test environment smoke test (p. 63).",
           misconception: { label: "\"If the environment runs, it is good enough.\"",
             text: "The mock always responds, but that only proves it is running. An smoke test would have checked that it can produce the conditions the tests need, such as a gust above the limit. If the environment runs, that does not mean it is good enough." },
-          under: "An environment exists and test runs use it, so the goal is partially achieved. The gaps are realistic test data and an smoke test.",
-          practice: "At Level 2, an environment is checked with an smoke test before testing starts, and its test data covers the conditions that matter for the risks." }
+          under: "An environment exists and test runs use it, so the goal is partially achieved. The gaps are realistic test data and a smoke test.",
+          practice: "At Level 2, an environment is checked with a smoke test before testing starts, and its test data covers the conditions that matter for the risks." }
       ]
     }
   ],
@@ -331,7 +352,7 @@ Nobody from the software side has ever asked us what conditions we fly in, or co
       { title: "Weekly test report, week 6",
         body: "88% of planned tests executed against a 90% target.\nOpen defects: 3 high severity, all in wind-stop logic.\nCoverage of the top product risk \"sensor freezes at low temperature\": 2 of 5 tests run.\nExit criterion \"0 open high-severity defects\" is not yet met." },
       { title: "Test environment note",
-        body: "Written with the lift operators. Requirements: replay real wind recordings from the last two winters, including three storms, for each top station. The environment was built and the recordings load. There is no record of an smoke test before the current test cycle." }
+        body: "Written with the lift operators. Requirements: replay real wind recordings from the last two winters, including three storms, for each top station. The environment was built and the recordings load. There is no record of a smoke test before the current test cycle." }
     ],
     items: [
       { unit: "K1", goal: "Test Policy and Strategy: Establish a test policy", evidence: 1, expert: "P",
@@ -339,7 +360,7 @@ Nobody from the software side has ever asked us what conditions we fly in, or co
       { unit: "K2", goal: "Test Monitoring and Control: Monitor product quality", evidence: 2, expert: "F",
         why: "The report tracks defects by severity, risk coverage and exit criteria, not only a pass rate." },
       { unit: "K3", goal: "Test Environment: Perform test environment implementation", evidence: 3, expert: "P",
-        why: "The environment and realistic test data exist, but no smoke test was specified or performed." }
+        why: "The environment and realistic test data exist, but there is no evidence of a pre-cycle smoke test." }
     ],
     actionPrompt: "Write one corrective action, with an owner and a due date.",
     modelAction: "Test manager sends the policy to the contractor and gets written confirmation by 1 February; checked at the next test review.",
