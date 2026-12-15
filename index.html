@@ -141,6 +141,21 @@
   }
   .todo { background: #fff3c4; }
   @media print { header.top, .actions, button { display: none !important; } body { background: #fff; } .card { border-color: #ccc; } }
+  .feedback-page { max-width: 1240px; margin: auto; }
+  main:has(.feedback-page) { max-width: 1280px; padding-block: 12px; }
+  .feedback-page .fb { margin: 0; font-size: 15px; }
+  .feedback-page .box, .feedback-page .redalert { margin: 0; }
+  .feedback-page .details { display: grid; gap: 10px; }
+  .feedback-page .actions { justify-content: flex-start; }
+  .feedback-page .actions button { min-height: 46px; }
+  .feedback-page summary { cursor: pointer; font-weight: 600; color: var(--sky); padding: 10px 0; }
+  @media (min-width: 821px) {
+    .feedback-page .details { grid-template-columns: 1fr 1fr; }
+    .feedback-page .fb { padding: 12px 16px; font-size: 14px; }
+    .feedback-page p { margin-bottom: 6px; }
+  }
+  .res-under { color: #8a4a00; }
+  @media print { .card { overflow: visible; } tr { break-inside: avoid; } }
 </style>
 </head>
 <body>
@@ -166,6 +181,34 @@
   const state = { screen: "start", morning: 0, task: 0, risk: 30, checks: {}, answers: {}, transfer: null, startedAt: null };
   const app = document.getElementById("app");
 
+  // A separate checkpoint for each tab. No answers are sent to a server.
+  const storageKey = "peribaca.sky.v3";
+  const stages = ["pre", "morning", "briefing", "transfer", "rubric", "post", "report"];
+  function save() {
+    if (state.screen === "start") return;
+    try { sessionStorage.setItem(storageKey, JSON.stringify(state)); }
+    catch {
+      if (!document.getElementById("saveWarning")) document.body.prepend(
+        el("div", { id: "saveWarning", role: "alert", class: "redalert" }, "Storage unavailable. Keep this page open and avoid reloading."));
+    }
+  }
+  function restore() {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey));
+    if (saved && stages.includes(saved.screen)) Object.assign(state, saved);
+  }
+  function restart() {
+    try { sessionStorage.removeItem(storageKey); } catch {}
+    location.reload();
+  }
+  function shuffled(values) {
+    const out = [...values];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   /* ---------- tiny DOM helper ---------- */
   function el(tag, attrs, ...kids) {
     const n = document.createElement(tag);
@@ -179,7 +222,7 @@
     if (String(n.textContent).includes("TODO") && ["p", "div", "span", "li", "td"].includes(tag) && !n.children.length) n.classList.add("todo");
     return n;
   }
-  function screen(...nodes) { app.replaceChildren(...nodes.flat()); window.scrollTo(0, 0); }
+  function screen(...nodes) { save(); app.replaceChildren(...nodes.flat()); window.scrollTo(0, 0); }
 
   /* ---------- gauge ---------- */
   function riskColor(v) { return v >= 70 ? "var(--bad)" : v >= 45 ? "var(--warn)" : "var(--ok)"; }
@@ -219,7 +262,7 @@
       el("div", { class: "card" }, el("h2", null, "How to play"),
         el("ul", { class: "rules" }, C.rules.map(r => el("li", null, r))),
         el("p", { class: "small muted", style: "margin-top:10px" }, C.ratingScaleNote),
-        el("p", { class: "small muted" }, "Takes about 30–45 minutes. Pre-test, three mornings, " + allTasks.length + " ratings, a transfer task and a post-test.")),
+        el("p", { class: "small muted" }, "Allow 30–45 minutes for the game and 10 minutes each for the built-in pre-test and post-test. Progress stays in this tab. Three mornings, " + allTasks.length + " ratings and a transfer task.")),
       el("div", { class: "actions" }, el("button", { class: "primary", onclick: () => { state.startedAt = Date.now(); renderCheck("pre"); } }, "Start pre-test →"))
     );
   }
@@ -228,21 +271,26 @@
     const pre = stage === "pre";
     const title = pre ? "Pre-test" : "Post-test";
     setProgress(title);
-    const answers = [];
+    state.screen = stage;
+    const answers = state[stage] ??= [];
+    const order = state[stage + "Order"] ??= C.checks.map(q => shuffled(q[2].map((_, i) => i)));
+    const complete = () => C.checks.every((_, i) => answers[i] != null);
     const submit = el("button", { class: "primary", disabled: true, onclick: () => {
+      if (!complete()) return;
       state.checks[stage] = C.checks.map((q, i) => answers[i] === q[3]);
       state.screen = pre ? "morning" : "report";
       render();
     } }, pre ? "Start Morning 1 →" : "See my assessment report →");
+    submit.disabled = !complete();
     screen(el("div", { class: "card" }, el("h2", null, title),
       el("p", null, "Choose one answer per question. Both scores appear in your final report.")),
       C.checks.map(([, prompt, options], i) => el("fieldset", { class: "card" },
         el("legend", null, (i + 1) + ". " + prompt),
-        options.map((option, j) => el("label", { style: "display:block;padding:6px;cursor:pointer" },
-          el("input", { type: "radio", name: "q" + i, onchange: () => {
-            answers[i] = j;
-            submit.disabled = !C.checks.every((_, k) => answers[k] != null);
-          } }), " " + option)))),
+        order[i].map(j => el("label", { style: "display:block;padding:6px;cursor:pointer" },
+          el("input", { type: "radio", name: "q" + i, autocomplete: "off", checked: answers[i] === j, onchange: () => {
+            answers[i] = j; save();
+            submit.disabled = !complete();
+          } }), " " + options[j])))),
       el("div", { class: "actions" }, submit));
   }
 
@@ -254,8 +302,9 @@
     document.getElementById("gaugeWrap").hidden = false; drawGauge();
     setProgress(`Morning ${m.id} of ${C.mornings.length} · Rating ${done + 1} of ${allTasks.length}`);
     // Each task owns its controls. Reading a document never changes the answer.
-    const draft = { rating: null, tags: new Set() };
-    const first = m.evidenceIds[0];
+    const saved = state.draft ??= { rating: null, evidence: null };
+    const draft = { rating: saved.rating, tags: new Set(saved.evidence ? [saved.evidence] : []) };
+    const first = saved.open || m.evidenceIds[0];
     const docTitle = el("h3", { style: "margin-top:10px" }, first + " · " + C.evidence[first].title);
     const reader = el("div", { class: "reader", tabindex: "0" }, C.evidence[first].body);
     const hint = el("p", { class: "small muted" }, "Open a document here. Select your evidence in step 2.");
@@ -269,6 +318,7 @@
             button.classList.toggle("active", selected);
             button.setAttribute("aria-pressed", String(selected));
           }
+          saved.open = id; save();
           docTitle.textContent = id + " · " + e.title;
           reader.textContent = e.body;
           reader.scrollTop = 0;
@@ -277,44 +327,49 @@
     const evPanel = el("div", { class: "card" }, el("h3", null, "05:00 · Evidence pack"), hint, docs, docTitle, reader);
     const canConfirm = () => !state.answers[t.id] && draft.rating && draft.tags.size === 1;
     const rateBtns = el("div", { class: "ratings", role: "group", "aria-label": "Rating" },
-      ["F", "P", "N"].map(r => el("button", { "aria-pressed": "false", onclick: event => {
-        draft.rating = r;
+      ["F", "P", "N"].map(r => el("button", { "aria-pressed": String(draft.rating === r), onclick: event => {
+        draft.rating = saved.rating = r; save();
         for (const button of rateBtns.children) button.setAttribute("aria-pressed", String(button === event.currentTarget));
         confirmBtn.disabled = !canConfirm();
       } }, NAME[r])));
     const chips = el("div", { class: "chips" }, m.evidenceIds.map(id => {
-      const cb = el("input", { type: "radio", name: "evidence-" + t.id, autocomplete: "off", onchange: () => {
-        draft.tags = new Set([id]);
+      const cb = el("input", { type: "radio", name: "evidence-" + t.id, checked: saved.evidence === id, autocomplete: "off", onchange: () => {
+        draft.tags = new Set([id]); saved.evidence = id; save();
         confirmBtn.disabled = !canConfirm();
       } });
       return el("label", null, cb, id + " · " + C.evidence[id].title);
     }));
-    const confirmBtn = el("button", { class: "primary", disabled: true, onclick: () => {
-      if (!canConfirm() || !confirmBtn.isConnected) return;
-      confirmBtn.disabled = true;
-      confirmRating(t, draft);
+    function showFeedback() {
       drawGauge();
-      for (const control of taskPanel.querySelectorAll("button, input")) control.disabled = true;
-      chips.classList.add("locked");
-      hint.textContent = "Rating confirmed. You can review documents here. Your answer is locked.";
+      hint.textContent = "Review your sources. Your answer is locked.";
       const feedback = feedbackBox(t, state.answers[t.id]);
       feedback.tabIndex = -1;
-      feedback.prepend(el("p", { class: "lock-note" }, "Answer locked · Continue below the feedback."));
-      const next = el("button", { class: "primary", onclick: () => {
-        if (!next.isConnected || next.disabled) return;
+      const details = el("div", { class: "details" });
+      // Put high-risk teaching points first, before supporting references.
+      for (const selector of [".redalert", ".incident", ".misconception", ".box"]) {
+        for (const node of feedback.querySelectorAll(selector)) details.append(node);
+      }
+      feedback.append(details);
+      const next = el("button", { class: "primary", disabled: true, onclick: event => {
+        if (!next.isConnected || next.disabled || event.detail > 1 || event.repeat) return;
         next.disabled = true;
         nextTask();
       } }, nextLabel());
-      actions.replaceWith(feedback, el("div", { class: "actions" }, next));
-      const desktop = window.matchMedia("(min-width: 821px)").matches;
-      if (desktop) {
-        feedback.querySelector(".lock-note").textContent = "Answer locked · Evidence: " + [...draft.tags].join(", ");
-        taskPanel.scrollTop = 0;
-      }
+      screen(el("section", { class: "feedback-page" },
+        el("h2", null, t.goal),
+        el("p", { class: "lock-note" }, "Answer locked · Evidence: " + state.answers[t.id].tags.join(", ")),
+        feedback, el("details", null, el("summary", null, "Review evidence pack"), evPanel),
+        el("div", { class: "actions" }, next)));
       feedback.focus({ preventScroll: true });
-      if (desktop && window.innerHeight >= 650) return;
-      const header = document.querySelector("header.top").getBoundingClientRect();
-      window.scrollBy(0, feedback.getBoundingClientRect().top - header.bottom - 12);
+      // The next button has a different position and cannot consume a second tap.
+      setTimeout(() => { if (next.isConnected) next.disabled = false; }, 850);
+    }
+    if (state.answers[t.id]) return showFeedback();
+    const confirmBtn = el("button", { class: "primary", disabled: !canConfirm(), onclick: () => {
+      if (!canConfirm() || !confirmBtn.isConnected) return;
+      confirmBtn.disabled = true;
+      confirmRating(t, draft);
+      showFeedback();
     } }, "Confirm rating");
     const actions = el("div", { class: "actions" }, confirmBtn);
     const taskPanel = el("div", { class: "card" },
@@ -348,7 +403,7 @@
         t.keyEvidence.map(id => el("div", null, `${id} · ${C.evidence[id].title}` + (a.tags.includes(id) ? "  ✓ you tagged this" : "  ✗ you did not tag this")))),
       el("div", { class: "box" }, el("b", null, "TMMi basis"), el("span", null, t.tmmiRef))
     );
-    if (a.result === "over") box.append(el("div", { class: "box" }, el("b", null, "Misconception: " + t.misconception.label), el("span", null, t.misconception.text)));
+    if (a.result === "over") box.append(el("div", { class: "box misconception" }, el("b", null, "Misconception: " + t.misconception.label), el("span", null, t.misconception.text)));
     if (a.result === "under" && t.under) box.append(el("div", { class: "box" }, el("b", null, "Why it is not lower"), el("span", null, t.under)));
     box.append(el("div", { class: "box" }, el("b", null, "What Level 2 would look like at Peribaca Sky"), el("span", null, t.practice)));
     if (state.risk >= 70 && (a.result !== "correct" || !a.supported)) {
@@ -357,7 +412,7 @@
         : "Your rating matches, but the selected evidence does not justify it.";
       box.append(el("div", { class: "redalert", role: "alert" }, "High risk · " + t.goal + ". " + reason));
     }
-    if (t.id === "T6" && a.result === "over") box.append(el("div", { class: "box" },
+    if (t.id === "T6" && a.result === "over") box.append(el("div", { class: "box incident" },
       el("b", null, "05:00 · Incident replay"),
       "The simulator sent no gusts. No test covered 19, 20 or 21 km/h. At 24 km/h the app cleared 12 flights and the pilot cancelled them. The subsequent fix was closed without a retest."));
     return box;
@@ -370,6 +425,7 @@
     return "See the morning briefing →";
   }
   function nextTask() {
+    delete state.draft;
     const m = C.mornings[state.morning];
     if (state.task < m.tasks.length - 1) state.task++;
     else if (state.morning < C.mornings.length - 1) { state.morning++; state.task = 0; }
@@ -379,7 +435,7 @@
 
   /* ---------- briefing ---------- */
   function renderBriefing() {
-    drawGauge(); setProgress("Morning briefing");
+    document.getElementById("gaugeWrap").hidden = false; drawGauge(); setProgress("Morning briefing");
     const e = C.evidence[C.briefing.evidenceId];
     screen(
       el("div", { class: "card" }, el("h2", null, "Morning briefing: replaying the gusty morning"), el("p", null, C.briefing.intro)),
@@ -406,12 +462,19 @@
     const sel = T.items.map(() => el("select", null, el("option", { value: "" }, "Choose…"), ["F", "P", "N"].map(r => el("option", { value: r }, NAME[r]))));
     const why = T.items.map((_, i) => el("input", { type: "text", id: "why" + i, placeholder: "Your reason, based on the evidence" }));
     const action = el("textarea", { id: "act" }), owner = el("input", { type: "text", id: "own" }), due = el("input", { type: "date", id: "due" });
+    const fields = [...sel, ...why, action, owner, due];
+    fields.forEach((field, i) => {
+      field.value = state.form?.[i] ?? "";
+      const capture = () => { state.form = fields.map(f => f.value); save(); };
+      field.addEventListener("input", capture);
+      field.addEventListener("change", capture);
+    });
     const msg = el("p", { class: "small", style: "color:var(--bad)", role: "alert" });
     const submit = el("button", { class: "primary", onclick: () => {
       if (sel.some(s => !s.value) || why.some(w => !w.value.trim()) || !action.value.trim() || !owner.value.trim() || !due.value) {
         msg.textContent = "Please give all three ratings with a reason, and fill in the action, owner and due date."; return; }
       state.transfer = { ratings: sel.map(s => s.value), reasons: why.map(w => w.value.trim()), action: action.value.trim(), owner: owner.value.trim(), due: due.value, scores: T.rubric.map(() => null) };
-      renderTransferResult();
+      state.screen = "rubric"; delete state.form; renderTransferResult();
     } }, "Submit");
 
     screen(
@@ -430,6 +493,7 @@
     );
   }
   function renderTransferResult() {
+    setProgress("Transfer task");
     const T = C.transfer, tr = state.transfer;
     const total = el("p", { style: "font-weight:600" });
     const next = el("button", { class: "primary", disabled: true, onclick: () => renderCheck("post") }, "Start post-test →");
@@ -437,8 +501,8 @@
     const updateTotal = () => {
       next.disabled = tr.scores.some(x => x == null);
  const done = tr.scores.filter(x => x != null); total.textContent = `Your score: ${done.reduce((a, b) => a + b, 0)} / ${T.rubric.length * 2}` + (done.length < T.rubric.length ? " (score every part)" : ""); };
-    const scoreSel = i => el("select", { "aria-label": "Score for " + T.rubric[i].part, onchange: e => { tr.scores[i] = e.target.value === "" ? null : Number(e.target.value); updateTotal(); } },
-      el("option", { value: "" }, "–"), [2, 1, 0].filter(n => n <= ceiling(i)).map(n => el("option", { value: n }, String(n))));
+    const scoreSel = i => el("select", { "aria-label": "Score for " + T.rubric[i].part, onchange: e => { tr.scores[i] = e.target.value === "" ? null : Number(e.target.value); save(); updateTotal(); } },
+      el("option", { value: "" }, "–"), [2, 1, 0].filter(n => n <= ceiling(i)).map(n => el("option", { value: n, selected: tr.scores[i] === n }, String(n))));
     updateTotal();
     screen(
       el("div", { class: "card" }, el("h2", null, "Transfer task: feedback"),
@@ -462,35 +526,53 @@
   function renderReport() {
     setProgress("Assessment report"); document.getElementById("gaugeWrap").hidden = false; drawGauge();
     const counts = { correct: 0, over: 0, under: 0 };
+    const unsupported = Object.values(state.answers).filter(a => !a.supported && a.result === "correct").length;
     allTasks.forEach(t => counts[state.answers[t.id].result]++);
-    const mins = state.startedAt ? Math.round((Date.now() - state.startedAt) / 60000) : null;
+    state.finishedAt ??= Date.now();
+    const mins = state.startedAt ? Math.round((state.finishedAt - state.startedAt) / 60000) : null;
     const tr = state.transfer, scored = tr.scores.filter(x => x != null), tp = scored.reduce((a, b) => a + b, 0);
     screen(
       el("div", { class: "card" }, el("h2", null, "Your assessment report"),
         el("p", null, "Pre-test: " + state.checks.pre.filter(Boolean).length + "/8 · Post-test: " + state.checks.post.filter(Boolean).length + "/8"),
         ["Evidence-based assessment", "Risk and environment analysis", "Corrective actions"].map((label, i) => {
-          const scores = stage => state.checks[stage].filter((_, j) => C.checks[j][0] === i + 1);
+          const scores = stage => state.checks[stage].filter((_, j) => C.checks[j][0].includes(i + 1));
           return el("p", { class: "small" }, label + " · " + scores("pre").filter(Boolean).length + " → " + scores("post").filter(Boolean).length + " of " + scores("post").length);
         }),
-        el("p", null, allTasks.filter(t => state.answers[t.id].supported && state.answers[t.id].result === "correct").length + " of 9 match both rating and evidence."),
-        el("p", null, `${counts.correct} of ${allTasks.length} ratings match the expert. Over-rated: ${counts.over}. Under-rated: ${counts.under}.`),
+        el("h3", null, (counts.correct - unsupported) + " of " + allTasks.length + " full matches (rating and evidence)"),
+        el("p", null, "Correct rating with evidence mismatch: " + unsupported + " · Over-rated: " + counts.over + " · Under-rated: " + counts.under),
+        el("p", { class: "small muted" }, "Q8 contributes to two learning outcomes and counts once in each test total."),
         el("p", { class: "small muted" }, `Transfer task (self-scored): ${tp} / ${tr.scores.length * 2}` + (scored.length < tr.scores.length ? " (not all parts scored)" : "") + (mins != null ? ` · Time: ${mins} min` : ""))),
       el("div", { class: "card" }, el("table", null,
         el("tr", null, el("th", null, "Unit"), el("th", null, "Goal"), el("th", null, "You"), el("th", null, "Expert"), el("th", null, "Result"), el("th", null, "Your evidence / Key evidence")),
         allTasks.map(t => { const a = state.answers[t.id];
           return el("tr", null, el("td", null, t.unit), el("td", null, t.goal), el("td", null, NAME[a.rating]), el("td", null, NAME[t.expert]),
-            el("td", { class: "res-" + a.result }, { correct: "Match", over: "Over-rated", under: "Under-rated" }[a.result]),
+            el("td", { class: "res-" + (a.result === "correct" && !a.supported ? "under" : a.result) },
+              a.result === "correct" ? (a.supported ? "Full match" : "Evidence mismatch") :
+                (a.result === "over" ? "Over-rated" : "Under-rated") + (a.supported ? "" : " · Evidence mismatch")),
             el("td", null, a.tags.join(", ") + (a.supported ? " ✓ / " : " ✗ / "), t.keyEvidence.map(id => `${id} ${C.evidence[id].title}`).join(", "))); }))),
+      el("div", { class: "card" },
+        el("h3", null, "Transfer task · self-assessment"),
+        C.transfer.items.map((item, i) => el("p", null,
+          el("b", null, item.unit + " · " + NAME[tr.ratings[i]] + " · " + tr.scores[i] + "/2 — "), tr.reasons[i])),
+        el("p", null, el("b", null, "Action · " + tr.scores[3] + "/2 — "), tr.action),
+        el("p", null, tr.owner + " · " + tr.due)),
+      el("div", { class: "card" }, el("h3", null, "Question results"),
+        ["pre", "post"].map(stage => el("p", null, (stage === "pre" ? "Pre-test" : "Post-test") + " · " +
+          state.checks[stage].map((ok, i) => "Q" + (i + 1) + (ok ? " ✓" : " ✗")).join("   ")))),
       el("div", { class: "actions" },
         el("button", { onclick: () => window.print() }, "Print / save as PDF"),
-        el("button", { class: "primary", onclick: () => location.reload() }, "Play again"))
+        el("button", { class: "primary", onclick: restart }, "Play again"))
     );
   }
 
   function render() {
-    ({ start: renderStart, morning: renderMorning, briefing: renderBriefing, transfer: renderTransfer, report: renderReport })[state.screen]();
+    ({ pre: () => renderCheck("pre"), post: () => renderCheck("post"), rubric: renderTransferResult, start: renderStart, morning: renderMorning, briefing: renderBriefing, transfer: renderTransfer, report: renderReport })[state.screen]();
   }
-  render();
+  try { restore(); render(); }
+  catch (error) {
+    console.error(error);
+    app.replaceChildren(el("p", null, "Unable to open this session."), el("button", { onclick: restart }, "Clear session and restart"));
+  }
 })();
 </script>
 </body>

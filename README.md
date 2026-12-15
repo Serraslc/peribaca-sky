@@ -1,32 +1,21 @@
-# Peribaca Sky: The Gusty Morning
+# Peribaca Sky — The Gusty Morning
 
-SENG 440 TMMi Learning Material Project, CO4
-Eylül Turunç, Serra Selci
+SENG 440 · CO4 · Eylül Turunç and Serra Selci
 
-A browser-based TMMi Level 2 assessment game (units K1, K2, K3). Nothing to install: open `index.html` in any browser.
+Open index.html in a current browser with content.js in the same folder. No server or installation is required. The GitHub Pages address is https://serraslc.github.io/peribaca-sky/ . Check the deployed version before a pilot.
 
-## Files
+## Learner journey
 
-- `index.html`: the app (screens, gauge, scoring). You normally don't need to edit it.
-- `content.js`: all learner-facing text, expert ratings and TMMi references. Fill in every `TODO` here.
+Allow 10 minutes for the built-in pre-test, 30–45 minutes for the three mornings, briefing and transfer case, and 10 minutes for the built-in post-test. Administer each test once. Both use Eylül’s eight questions. Options are shuffled independently and remain stable on refresh. Q8 contributes to LO1 and LO3 and is counted once in the total.
 
-## Editing content
+Choose one rating and one strongest source. Confirm locks the answer. Read the feedback and use Next when it becomes active. E1–E3 support T1–T2, E4–E6 support T3–T5, E7–E9 support T6–T9. The briefing introduces E10. Score all four transfer parts before the post-test.
 
-1. Open `content.js` in any text editor (VS Code is fine).
-2. Replace every `TODO` text. Keep the quotes and commas around each value.
-3. Set `expert` (`"F"`, `"P"` or `"N"`) and `keyEvidence` for every task. The current values are placeholders.
-4. Save and refresh `index.html` in the browser. Text that still contains `TODO` is highlighted in yellow.
+Only a correct rating with the key source earns a full match. Risk starts at 30. A full match subtracts 10, a correct rating with the wrong source adds 5, an underrating adds 10 and an overrating adds 20. Overrating T6 raises risk to at least 70. Bounds are 5–100. Orange starts at 45 and red at 70.
 
-If the page goes blank after an edit, a quote or comma is usually missing. Press F12 and check the Console for the line number.
+## Privacy and restart
 
-## Publishing (GitHub Pages)
+The current tab uses sessionStorage for drafts, answers and scores. Use participant codes and fictional roles. Return to the same address in the same tab to resume. Private mode, blocked storage, clearing site data or closing the tab can lose progress. Print the report before Play again clears the checkpoint. Use a fresh tab for each participant.
 
-1. Create a public GitHub repository and upload `index.html`, `content.js` and this README.
-2. Settings > Pages > Branch: `main`, folder `/ (root)` > Save.
-3. After a minute the material is live at `https://<username>.github.io/<repository>/`.
+## Maintenance
 
-## Flow
-
-Start screen > Morning 1 (K1, 2 ratings) > Morning 2 (K2, 3 ratings) > Morning 3 (K3, 4 ratings) > Morning briefing (pilot interview and the rating chain) > Transfer task (ski-lift mini-case) > Assessment report (printable).
-
-Gauge rule: a correct rating lowers the risk, an overrating raises it a lot, an underrating raises it a little, and not tagging the key evidence adds a small penalty.
+index.html handles rendering, storage and scoring. content.js holds evidence, expert keys and test choices in source order. Keys use zero-based indexes. When changing the test or state structure update the storage key and the corresponding instructor materials. Publish only the three project files. Keep the instructor key separate from participant materials.

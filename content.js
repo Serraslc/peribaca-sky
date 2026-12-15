@@ -22,24 +22,16 @@ const CONTENT = {
     "You are the outside test lead the company hired after the incident. Over three mornings you will look at the evidence and decide how well Peribaca Sky's testing meets TMMi Level 2. At the end, you will see how your ratings explain what went wrong."
   ],
 
-  // [learning outcome, prompt, options, correct option (zero-based)]
+  // Eylül's source order. Each row holds outcomes, question, choices and key.
   checks: [
-    [1, "A policy sets test goals but stays in a private folder. How would you rate the policy goal?",
-      ["Fully achieved", "Partially achieved", "Not achieved"], 1],
-    [1, "What best demonstrates that a signed test plan addresses product risks?",
-      ["A second signature", "A recent approval date", "Tests linked to identified and prioritized risks"], 2],
-    [1, "Which evidence supports closing a defect after a fix?",
-      ["A documented decision and successful retest", "A Closed status", "A developer’s estimate"], 0],
-    [2, "A gust of 20 km/h triggers a stop. Which values best test that boundary?",
-      ["5, 10, 15", "19, 20, 21", "20, 25, 30"], 1],
-    [2, "Why can all planned tests pass while a gust defect survives?",
-      ["The report was signed late", "The team ran too many tests", "The risk assessment omitted gusts and the simulator sends none"], 2],
-    [2, "Which result shows that a high pass rate can hide release risk?",
-      ["A critical sensor defect remains open", "All exit criteria are met", "All critical risks have passing tests"], 0],
-    [3, "Which action has an owner, a deadline and a way to verify completion?",
-      ["Discuss coverage next week", "Mina will add gust tests by 12 May and attach the run log", "Add tests by 12 May"], 1],
-    [3, "How should a lead follow up on an assigned simulator fix?",
-      ["Close it at the deadline", "Close it when coding starts", "Check replay results against requirements and record the outcome"], 2]
+    [[1], "A test policy approved by management two years ago sits in a shared folder. Two of five teams have read it. How would you rate \"Establish a test policy\"?", ["Fully achieved", "Partially achieved", "Not achieved", "It cannot be rated without a test strategy"], 1],
+    [[1], "Which is the strongest evidence that a test policy is actually in use across the organization?", ["A signed policy document exists", "The test team says it follows the policy", "Test plans of all teams refer to the policy's test goals, and new staff are briefed on it", "The policy is long and detailed"], 2],
+    [[1], "A weekly report says only \"96% of tests passed\". What is missing for monitoring product quality?", ["Open defects by severity and coverage of product risks, compared with exit criteria", "The number of testers on the team", "How fast the tests ran", "Nothing: a 96% pass rate shows the product is good"], 0],
+    [[2], "A signed test plan's risk table does not list the risk that later causes a failure in production. Which practice failed?", ["Managing test incidents to closure", "The test environment intake test", "Distributing the test policy", "The product risk assessment in test planning"], 3],
+    [[3], "After an incident, a meeting agrees to \"improve sensor tests\". What turns this into a managed corrective action at TMMi level 2?", ["Writing it in the meeting minutes", "Giving it an owner and a due date, and tracking it until closure", "Emailing it to all developers", "Adding it to the backlog with no priority"], 1],
+    [[2], "The rule is \"stop when gusts are 20 km/h or more\". Using boundary value analysis, which gust values should be tested?", ["5, 10 and 15 km/h", "0 and 40 km/h", "19, 20 and 21 km/h", "Only 20 km/h"], 2],
+    [[2], "The test environment uses a mock that always returns the same calm wind reading. What is the main problem from a TMMi Test Environment view?", ["The environment was not built from requirements based on stakeholder needs, and no intake test checked that it can produce the needed conditions", "The mock is too slow", "Tests should run directly in production instead", "More test cases are needed instead"], 0],
+    [[1, 3], "A developer fixes a bug and closes it a minute later, with no retest and no triage decision. How would you rate \"Manage test incidents to closure\"?", ["Fully achieved, because the bug is closed", "Not achieved, because the bug should never have happened", "Fully achieved, because the developer knows the code best", "Partially achieved: the bug was logged and fixed, but closure needs a decision and a retest"], 3]
   ],
 
   rules: [
