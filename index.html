@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peribaca Sky – TMMi Level 2</title>
+<style>
+  :root {
+    --sand: #f6efe3; --card: #fffdf9; --line: #e2d6c4; --ink: #2b2620; --muted: #6f655a;
+    --terra: #b5532f; --terra-d: #8e3d1f; --sky: #2f5d7c; --sky-l: #e4eef5;
+    --ok: #2e7d4f; --ok-l: #e5f3ea; --warn: #c27c0e; --warn-l: #fbf1de; --bad: #b3261e; --bad-l: #fbe7e5;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--sand); color: var(--ink); line-height: 1.45; }
+  header.top { display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header.top .brand { font-weight: 700; color: var(--terra-d); }
+  header.top .progress { color: var(--muted); font-size: 14px; margin-left: auto; }
+  .gauge { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 28px; margin: 0 0 4px; } h2 { font-size: 21px; margin: 0 0 10px; } h3 { font-size: 16px; margin: 0 0 6px; }
+  p { margin: 0 0 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); padding: 8px 14px; color: var(--ink); }
+  button.primary { background: var(--terra); border-color: var(--terra); color: #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: var(--terra-d); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+  .hero { text-align: center; padding: 30px 20px 10px; }
+  .hero svg { max-width: 420px; width: 100%; }
+  ul.rules { padding-left: 20px; margin: 0; } ul.rules li { margin-bottom: 4px; }
+  .layout { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+  .ev-list button { display: block; width: 100%; text-align: left; margin-bottom: 8px; padding: 10px 12px; }
+  .ev-list button.active { border-color: var(--sky); background: var(--sky-l); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--sky); background: var(--sky-l); border-radius: 4px; padding: 1px 6px; margin-right: 6px; }
+  .reader { white-space: pre-wrap; background: #fff; border: 1px dashed var(--line); border-radius: 8px; padding: 12px; font-size: 14px; max-height: 320px; overflow: auto; }
+  .ratings { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .ratings button[aria-pressed="true"] { background: var(--sky); border-color: var(--sky); color: #fff; }
+  .chips label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; margin: 0 6px 6px 0; cursor: pointer; font-size: 14px; background: #fff; }
+  .chips input { accent-color: var(--sky); }
+  .fb { border-radius: 10px; padding: 14px 16px; margin-top: 12px; }
+  .fb.correct { background: var(--ok-l); border: 1px solid #b9dcc6; }
+  .fb.over { background: var(--bad-l); border: 1px solid #efbdb8; }
+  .fb.under { background: var(--warn-l); border: 1px solid #ecd2a3; }
+  .fb h3 { margin-bottom: 4px; }
+  .box { background: rgba(255,255,255,.7); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
+  .box b { display: block; margin-bottom: 2px; }
+  .redalert { background: var(--bad); color: #fff; border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-weight: 600; }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+  .chain { list-style: none; padding: 0; margin: 0; }
+  .chain li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .dot { flex: 0 0 14px; height: 14px; border-radius: 50%; margin-top: 4px; }
+  .dot.correct { background: var(--ok); } .dot.over { background: var(--bad); } .dot.under { background: var(--warn); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+  th { background: #f1e7d8; }
+  .res-correct { color: var(--ok); font-weight: 600; } .res-over { color: var(--bad); font-weight: 600; } .res-under { color: var(--warn); font-weight: 600; }
+  label.field { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
+  input[type=text], input[type=date], textarea, select { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  textarea { min-height: 70px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 820px) { .grid3 { grid-template-columns: 1fr; } }
+  .todo { background: #fff3c4; }
+  @media print { header.top, .actions, button { display: none !important; } body { background: #fff; } .card { border-color: #ccc; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Peribaca Sky</span>
+  <div class="gauge" id="gaugeWrap" hidden>
+    <svg id="gauge" width="92" height="52" viewBox="0 0 100 56" role="img" aria-label="Wind-risk gauge"></svg>
+    <span id="gaugeLabel">Wind risk</span>
+  </div>
+  <span class="progress" id="progress"></span>
+</header>
+<main id="app" aria-live="polite"></main>
+
+<script src="content.js"></script>
+<script>
+(function () {
+  "use strict";
+  const C = CONTENT;
+  const LEVEL = { N: 0, P: 1, F: 2 };
+  const NAME = { F: "Fully achieved", P: "Partially achieved", N: "Not achieved" };
+  const allTasks = C.mornings.flatMap(m => m.tasks.map(t => Object.assign({ morning: m.id, unit: m.unit }, t)));
+
+  const state = { screen: "start", morning: 0, task: 0, risk: 30, redShown: false, answers: {}, transfer: null, startedAt: null };
+  const app = document.getElementById("app");
+
+  /* ---------- tiny DOM helper ---------- */
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v === false || v == null) continue;
+      if (k === "class") n.className = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+    if (String(n.textContent).includes("TODO") && ["p", "div", "span", "li", "td"].includes(tag) && !n.children.length) n.classList.add("todo");
+    return n;
+  }
+  function screen(...nodes) { app.replaceChildren(...nodes); window.scrollTo(0, 0); }
+
+  /* ---------- gauge ---------- */
+  function riskColor(v) { return v >= 70 ? "var(--bad)" : v >= 45 ? "var(--warn)" : "var(--ok)"; }
+  function drawGauge() {
+    const v = state.risk, svg = document.getElementById("gauge");
+    const a = Math.PI * (1 - v / 100), x = 50 + 38 * Math.cos(a), y = 50 - 38 * Math.sin(a);
+    svg.innerHTML =
+      '<path d="M8 50 A42 42 0 0 1 36 10.5" stroke="#2e7d4f" stroke-width="9" fill="none"/>' +
+      '<path d="M36 10.5 A42 42 0 0 1 72 13.5" stroke="#c27c0e" stroke-width="9" fill="none"/>' +
+      '<path d="M72 13.5 A42 42 0 0 1 92 50" stroke="#b3261e" stroke-width="9" fill="none"/>' +
+      `<line x1="50" y1="50" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2b2620" stroke-width="3" stroke-linecap="round"/>` +
+      '<circle cx="50" cy="50" r="4" fill="#2b2620"/>';
+    const lab = document.getElementById("gaugeLabel");
+    lab.textContent = "Wind risk: " + (v >= 70 ? "red" : v >= 45 ? "orange" : "green");
+    lab.style.color = riskColor(v);
+    svg.setAttribute("aria-label", "Wind-risk gauge at " + Math.round(v) + " of 100");
+  }
+  function setProgress(t) { document.getElementById("progress").textContent = t; }
+
+  /* ---------- start ---------- */
+  function balloonArt() {
+    const d = document.createElement("div");
+    d.innerHTML = '<svg viewBox="0 0 420 170" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c9a4"/><stop offset="1" stop-color="#f6efe3"/></linearGradient></defs>' +
+      '<rect width="420" height="170" rx="14" fill="url(#sky)"/>' +
+      '<path d="M0 170 L40 120 L55 135 L80 95 L105 130 L130 112 L160 150 L200 105 L225 125 L250 90 L280 135 L310 115 L340 150 L370 110 L400 140 L420 125 L420 170Z" fill="#d9a77c"/>' +
+      '<g transform="translate(120 30)"><ellipse cx="0" cy="0" rx="22" ry="26" fill="#b5532f"/><path d="M-10 22 L-5 38 L5 38 L10 22" stroke="#6f655a" fill="none"/><rect x="-6" y="38" width="12" height="9" fill="#6f655a"/></g>' +
+      '<g transform="translate(280 52) scale(.75)"><ellipse cx="0" cy="0" rx="22" ry="26" fill="#2f5d7c"/><path d="M-10 22 L-5 38 L5 38 L10 22" stroke="#6f655a" fill="none"/><rect x="-6" y="38" width="12" height="9" fill="#6f655a"/></g>' +
+      '<g transform="translate(205 22) scale(.55)"><ellipse cx="0" cy="0" rx="22" ry="26" fill="#c27c0e"/><path d="M-10 22 L-5 38 L5 38 L10 22" stroke="#6f655a" fill="none"/><rect x="-6" y="38" width="12" height="9" fill="#6f655a"/></g></svg>';
+    return d.firstChild;
+  }
+  function renderStart() {
+    document.getElementById("gaugeWrap").hidden = true;
+    setProgress("");
+    screen(
+      el("div", { class: "hero" }, balloonArt(), el("h1", null, C.title), el("p", { class: "muted" }, C.subtitle)),
+      el("div", { class: "card" }, el("h2", null, "The situation"), C.intro.map(t => el("p", null, t))),
+      el("div", { class: "card" }, el("h2", null, "How to play"),
+        el("ul", { class: "rules" }, C.rules.map(r => el("li", null, r))),
+        el("p", { class: "small muted", style: "margin-top:10px" }, C.ratingScaleNote),
+        el("p", { class: "small muted" }, "Takes about 30–45 minutes. Three mornings, " + allTasks.length + " ratings, then a short transfer task.")),
+      el("div", { class: "actions" }, el("button", { class: "primary", onclick: () => { state.startedAt = Date.now(); state.screen = "morning"; render(); } }, "Start Morning 1 →"))
+    );
+  }
+
+  /* ---------- morning ---------- */
+  let openEv = null, draft = null;
+  function renderMorning() {
+    const m = C.mornings[state.morning], t = m.tasks[state.task];
+    const done = allTasks.findIndex(x => x.id === t.id);
+    document.getElementById("gaugeWrap").hidden = false; drawGauge();
+    setProgress(`Morning ${m.id} of ${C.mornings.length} · Rating ${done + 1} of ${allTasks.length}`);
+    if (!openEv || !m.evidenceIds.includes(openEv)) openEv = m.evidenceIds[0];
+    const answered = state.answers[t.id];
+    if (!draft || draft.id !== t.id) draft = { id: t.id, rating: null, tags: new Set() };
+
+    const evPanel = el("div", { class: "card" },
+      el("h3", null, "05:00 · Evidence pack"),
+      el("p", { class: "small muted" }, "Open each item and read it before you rate."),
+      el("div", { class: "ev-list" }, m.evidenceIds.map(id => {
+        const e = C.evidence[id];
+        return el("button", { class: id === openEv ? "active" : "", "aria-pressed": String(id === openEv), onclick: () => { openEv = id; renderMorning(); } },
+          el("span", { class: "tag" }, e.type), `${id} · ${e.title}`);
+      })),
+      el("h3", { style: "margin-top:10px" }, `${openEv} · ${C.evidence[openEv].title}`),
+      el("div", { class: "reader" + (C.evidence[openEv].body.includes("TODO") ? " todo" : "") }, C.evidence[openEv].body)
+    );
+
+    const rateBtns = el("div", { class: "ratings", role: "group", "aria-label": "Rating" },
+      ["F", "P", "N"].map(r => el("button", { "aria-pressed": String(draft.rating === r), disabled: !!answered,
+        onclick: () => { draft.rating = r; renderMorning(); } }, NAME[r])));
+
+    const chips = el("div", { class: "chips" }, m.evidenceIds.map(id => {
+      const cb = el("input", { type: "checkbox", disabled: !!answered, onchange: e => { e.target.checked ? draft.tags.add(id) : draft.tags.delete(id); confirmBtn.disabled = !canConfirm(); } });
+      cb.checked = draft.tags.has(id);
+      return el("label", null, cb, `${id} · ${C.evidence[id].title}`);
+    }));
+    const canConfirm = () => draft.rating && draft.tags.size > 0;
+    const confirmBtn = el("button", { class: "primary", disabled: !canConfirm(), onclick: () => confirmRating(t) }, "Confirm rating");
+
+    const taskPanel = el("div", { class: "card" },
+      el("p", { class: "small muted" }, `${m.unit} · ${t.processArea}`),
+      el("h2", null, t.goal),
+      el("p", null, t.question),
+      el("h3", { style: "margin-top:6px" }, "1. Your rating"), rateBtns,
+      el("h3", null, "2. Tag the evidence that supports your rating"), chips,
+      answered ? feedbackBox(t, answered) : el("div", { class: "actions" }, confirmBtn)
+    );
+    if (answered) taskPanel.append(el("div", { class: "actions" }, el("button", { class: "primary", onclick: nextTask }, nextLabel())));
+
+    screen(el("div", { class: "card" }, el("h2", null, m.title), el("p", null, m.story)),
+      el("div", { class: "layout" }, evPanel, taskPanel));
+  }
+
+  function confirmRating(t) {
+    const diff = LEVEL[draft.rating] - LEVEL[t.expert];
+    const result = diff > 0 ? "over" : diff < 0 ? "under" : "correct";
+    const missedKey = t.keyEvidence.filter(id => !draft.tags.has(id));
+    // gauge: over-rated +2, under-rated +1, correct -1 (x10); +5 if no key evidence was tagged
+    let delta = result === "over" ? 20 : result === "under" ? 10 : -10;
+    if (missedKey.length === t.keyEvidence.length) delta += 5;
+    const before = state.risk;
+    state.risk = Math.max(5, Math.min(100, state.risk + delta));
+    const turnedRed = before < 70 && state.risk >= 70;
+    state.answers[t.id] = { rating: draft.rating, tags: [...draft.tags], result, missedKey, turnedRed };
+    renderMorning();
+  }
+
+  function feedbackBox(t, a) {
+    const head = { correct: "Correct rating", over: "Over-rated", under: "Under-rated" }[a.result];
+    const box = el("div", { class: "fb " + a.result },
+      el("h3", null, head),
+      el("p", { class: "small" }, `Your rating: ${NAME[a.rating]}. Expert rating: ${NAME[t.expert]}.`),
+      el("p", null, t.why),
+      el("div", { class: "box" }, el("b", null, "Key evidence"),
+        t.keyEvidence.map(id => el("div", null, `${id} · ${C.evidence[id].title}` + (a.tags.includes(id) ? "  ✓ you tagged this" : "  ✗ you did not tag this")))),
+      el("div", { class: "box" }, el("b", null, "TMMi basis"), el("span", null, t.tmmiRef))
+    );
+    if (a.result === "over") box.append(el("div", { class: "box" }, el("b", null, "Misconception: " + t.misconception.label), el("span", null, t.misconception.text)));
+    if (a.result === "under" && t.under) box.append(el("div", { class: "box" }, el("b", null, "Why it is not lower"), el("span", null, t.under)));
+    box.append(el("div", { class: "box" }, el("b", null, "What Level 2 would look like at Peribaca Sky"), el("span", null, t.practice)));
+    if (a.turnedRed) box.append(el("div", { class: "redalert", role: "alert" }, `The gauge is red. Missed goal: ${t.processArea}: ${t.goal}. A weak practice was accepted as strong, so the risk that let the app say "fly" stays hidden.`));
+    return box;
+  }
+
+  function nextLabel() {
+    const m = C.mornings[state.morning];
+    if (state.task < m.tasks.length - 1) return "Next rating →";
+    if (state.morning < C.mornings.length - 1) return `Go to Morning ${state.morning + 2} →`;
+    return "See the morning briefing →";
+  }
+  function nextTask() {
+    const m = C.mornings[state.morning];
+    draft = null;
+    if (state.task < m.tasks.length - 1) state.task++;
+    else if (state.morning < C.mornings.length - 1) { state.morning++; state.task = 0; }
+    else state.screen = "briefing";
+    render();
+  }
+
+  /* ---------- briefing ---------- */
+  function renderBriefing() {
+    drawGauge(); setProgress("Morning briefing");
+    const e = C.evidence[C.briefing.evidenceId];
+    screen(
+      el("div", { class: "card" }, el("h2", null, "Morning briefing: replaying the gusty morning"), el("p", null, C.briefing.intro)),
+      el("div", { class: "card" }, el("h3", null, `${C.briefing.evidenceId} · ${e.title}`), el("div", { class: "reader" + (e.body.includes("TODO") ? " todo" : "") }, e.body)),
+      el("div", { class: "card" }, el("h3", null, "The chain behind \"fly\""),
+        el("p", { class: "small muted" }, "Green: you rated it like the expert. Red: you over-rated a weak practice. Orange: you under-rated it."),
+        el("ol", { class: "chain" }, allTasks.map(t => {
+          const a = state.answers[t.id];
+          return el("li", null, el("span", { class: "dot " + a.result }),
+            el("div", null, el("b", null, `${t.unit} · ${t.goal}`),
+              el("div", { class: "small" }, `You: ${NAME[a.rating]} · Expert: ${NAME[t.expert]}`)));
+        })),
+        el("p", { style: "margin-top:12px" }, C.briefing.chainNote)),
+      el("div", { class: "actions" }, el("button", { class: "primary", onclick: () => { state.screen = "transfer"; render(); } }, "Transfer task →"))
+    );
+  }
+
+  /* ---------- transfer ---------- */
+  function renderTransfer() {
+    document.getElementById("gaugeWrap").hidden = true; setProgress("Transfer task");
+    const T = C.transfer;
+    const sel = T.items.map(() => el("select", null, el("option", { value: "" }, "Choose…"), ["F", "P", "N"].map(r => el("option", { value: r }, NAME[r]))));
+    const why = T.items.map((_, i) => el("input", { type: "text", id: "why" + i, placeholder: "Your reason, based on the evidence" }));
+    const action = el("textarea", { id: "act" }), owner = el("input", { type: "text", id: "own" }), due = el("input", { type: "date", id: "due" });
+    const msg = el("p", { class: "small", style: "color:var(--bad)", role: "alert" });
+    const submit = el("button", { class: "primary", onclick: () => {
+      if (sel.some(s => !s.value) || why.some(w => !w.value.trim()) || !action.value.trim() || !owner.value.trim() || !due.value) {
+        msg.textContent = "Please give all three ratings with a reason, and fill in the action, owner and due date."; return; }
+      state.transfer = { ratings: sel.map(s => s.value), reasons: why.map(w => w.value.trim()), action: action.value.trim(), owner: owner.value.trim(), due: due.value, scores: T.rubric.map(() => null) };
+      renderTransferResult();
+    } }, "Submit");
+
+    screen(
+      el("div", { class: "card" }, el("h2", null, T.title), el("p", null, T.intro)),
+      el("div", { class: "grid3" }, T.evidence.map((e, i) => el("div", { class: "card" }, el("h3", null, `Item ${i + 1} · ${e.title}`), el("div", { class: "reader" }, e.body)))),
+      el("div", { class: "card" }, el("h3", null, "Rate one goal for each item"),
+        T.items.map((it, i) => el("div", { style: "margin-bottom:10px" },
+          el("label", { class: "field" }, `Item ${it.evidence} · ${it.unit} · ${it.goal}`), sel[i],
+          el("label", { class: "field small", for: "why" + i }, "Reason"), why[i]))),
+      el("div", { class: "card" }, el("h3", null, T.actionPrompt),
+        el("label", { class: "field", for: "act" }, "Corrective action"), action,
+        el("div", { class: "grid3" },
+          el("div", null, el("label", { class: "field", for: "own" }, "Owner"), owner),
+          el("div", null, el("label", { class: "field", for: "due" }, "Due date"), due))),
+      msg, el("div", { class: "actions" }, submit)
+    );
+  }
+  function renderTransferResult() {
+    const T = C.transfer, tr = state.transfer;
+    const total = el("p", { style: "font-weight:600" });
+    const updateTotal = () => { const done = tr.scores.filter(x => x != null); total.textContent = `Your score: ${done.reduce((a, b) => a + b, 0)} / ${T.rubric.length * 2}` + (done.length < T.rubric.length ? " (score every part)" : ""); };
+    const scoreSel = i => el("select", { "aria-label": "Score for " + T.rubric[i].part, onchange: e => { tr.scores[i] = e.target.value === "" ? null : Number(e.target.value); updateTotal(); } },
+      el("option", { value: "" }, "–"), [2, 1, 0].map(n => el("option", { value: n }, String(n))));
+    updateTotal();
+    screen(
+      el("div", { class: "card" }, el("h2", null, "Transfer task: feedback"),
+        el("table", null, el("tr", null, el("th", null, "Goal"), el("th", null, "You"), el("th", null, "Your reason"), el("th", null, "Expert"), el("th", null, "Why")),
+          T.items.map((it, i) => el("tr", null, el("td", null, `${it.unit} · ${it.goal}`),
+            el("td", { class: "res-" + (tr.ratings[i] === it.expert ? "correct" : LEVEL[tr.ratings[i]] > LEVEL[it.expert] ? "over" : "under") }, NAME[tr.ratings[i]]),
+            el("td", null, tr.reasons[i]), el("td", null, NAME[it.expert]), el("td", null, it.why))))),
+      el("div", { class: "card" }, el("h3", null, "Your corrective action"),
+        el("p", null, tr.action), el("p", { class: "small muted" }, `Owner: ${tr.owner} · Due: ${tr.due}`),
+        el("div", { class: "box" }, el("b", null, "Example of a 2-point action"), el("span", null, T.modelAction))),
+      el("div", { class: "card" }, el("h3", null, "Score yourself with the rubric"),
+        el("table", null, el("tr", null, el("th", null, "Part"), el("th", null, "2 points"), el("th", null, "1 point"), el("th", null, "0 points"), el("th", null, "Your score")),
+          T.rubric.map((r, i) => el("tr", null, el("td", null, r.part), el("td", null, r.two), el("td", null, r.one), el("td", null, r.zero), el("td", null, scoreSel(i))))),
+        total),
+      el("div", { class: "actions" }, el("button", { class: "primary", onclick: () => { state.screen = "report"; render(); } }, "See my assessment report →"))
+    );
+  }
+
+  /* ---------- report ---------- */
+  function renderReport() {
+    setProgress("Assessment report"); document.getElementById("gaugeWrap").hidden = false; drawGauge();
+    const counts = { correct: 0, over: 0, under: 0 };
+    allTasks.forEach(t => counts[state.answers[t.id].result]++);
+    const mins = state.startedAt ? Math.round((Date.now() - state.startedAt) / 60000) : null;
+    const tr = state.transfer, scored = tr.scores.filter(x => x != null), tp = scored.reduce((a, b) => a + b, 0);
+    screen(
+      el("div", { class: "card" }, el("h2", null, "Your assessment report"),
+        el("p", null, `${counts.correct} of ${allTasks.length} ratings match the expert. Over-rated: ${counts.over}. Under-rated: ${counts.under}.`),
+        el("p", { class: "small muted" }, `Transfer task (self-scored): ${tp} / ${tr.scores.length * 2}` + (scored.length < tr.scores.length ? " (not all parts scored)" : "") + (mins != null ? ` · Time: ${mins} min` : ""))),
+      el("div", { class: "card" }, el("table", null,
+        el("tr", null, el("th", null, "Unit"), el("th", null, "Goal"), el("th", null, "You"), el("th", null, "Expert"), el("th", null, "Result"), el("th", null, "Key evidence")),
+        allTasks.map(t => { const a = state.answers[t.id];
+          return el("tr", null, el("td", null, t.unit), el("td", null, t.goal), el("td", null, NAME[a.rating]), el("td", null, NAME[t.expert]),
+            el("td", { class: "res-" + a.result }, { correct: "Match", over: "Over-rated", under: "Under-rated" }[a.result]),
+            el("td", null, t.keyEvidence.map(id => `${id} ${C.evidence[id].title}`).join(", "))); }))),
+      el("div", { class: "actions" },
+        el("button", { onclick: () => window.print() }, "Print / save as PDF"),
+        el("button", { class: "primary", onclick: () => location.reload() }, "Play again"))
+    );
+  }
+
+  function render() {
+    ({ start: renderStart, morning: renderMorning, briefing: renderBriefing, transfer: renderTransfer, report: renderReport })[state.screen]();
+  }
+  render();
+})();
+</script>
+</body>
+</html>
