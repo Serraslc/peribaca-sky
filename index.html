@@ -84,6 +84,61 @@
     .reader { height: min(320px, 42vh); }
     select { min-width: 74px; }
   }
+  @media screen and (min-width: 821px) {
+    main:has(.layout) { max-width: 1440px; padding: 12px 22px; }
+    .layout { grid-template-columns: 43% minmax(0,1fr); gap: 14px; }
+    main:has(.layout) .card { padding: 12px 16px; margin: 0; }
+    main:has(.layout) > .card { margin-bottom: 10px; }
+    main:has(.layout) h2 { font-size: 19px; margin-bottom: 4px; }
+    main:has(.layout) p { margin-bottom: 6px; }
+    main:has(.layout) > .card p { margin: 0; font-size: 14px; }
+    fieldset.card label { border: 1px solid #98afbf; border-radius: 8px; margin: 5px 0; }
+    fieldset.card label:hover, fieldset.card label:has(:checked) { background: var(--sky-l); border-color: var(--sky); }
+    fieldset.card input { accent-color: var(--sky); }
+    select { cursor: pointer; border-color: #7898ae; }
+    .layout .ev-list button, .layout .ratings button, .layout .chips label {
+      border: 1.5px solid #7898ae; background: white; color: #234961;
+      box-shadow: 0 2px 0 #d6e1e8; font-weight: 600; transition: background .12s, border-color .12s;
+    }
+    .layout .ev-list button { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; padding: 8px 10px; font-size: 14px; }
+    .ev-list button::after { content: "›"; margin-left: auto; font-size: 22px; line-height: 1; }
+    .ev-list button.active::after { content: "↓"; font-size: 17px; }
+    .ratings button { flex: 1; padding: 7px; font-size: 14px; }
+    .layout .chips label { display: flex; border-radius: 8px; margin: 0 0 6px; min-height: 40px; }
+    .layout .ev-list button:hover, .layout .ratings button:enabled:hover, .layout .chips:not(.locked) label:hover {
+      border-color: var(--sky); background: var(--sky-l); box-shadow: 0 0 0 2px #d3e4ef;
+    }
+    .layout .ev-list button.active, .layout .ratings button[aria-pressed=true]:enabled {
+      color: white; background: var(--sky); border-color: var(--sky); box-shadow: none;
+    }
+    .layout .chips label:has(:checked) { background: var(--sky-l); border-color: var(--sky); box-shadow: inset 4px 0 var(--sky); }
+    .layout .chips label:focus-within { outline: 2px solid var(--sky); }
+    .layout .actions { margin-top: 10px; }
+    .layout .primary:enabled { box-shadow: 0 3px 0 #74331c; }
+    .layout .primary:enabled:hover { transform: translateY(-1px); }
+    .layout .reader { max-height: none; padding: 10px; }
+    .layout .card:has(.fb) > :is(.ratings,.chips,h3) { display: none; }
+    .layout .fb { margin-top: 6px; font-size: 14px; padding: 10px 12px; }
+  }
+  @media screen and (min-width: 821px) and (min-height: 650px) {
+    body:has(main .layout) { display: flex; flex-direction: column; height: 100dvh; }
+    body:has(main .layout) header.top { flex: none; padding-block: 5px; }
+    main:has(.layout) { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    main:has(.layout) > .card { flex: none; }
+    .layout { flex: 1; min-height: 0; grid-template-rows: 100%; align-items: stretch; }
+    .layout .card { display: flex; flex-direction: column; min-height: 0; }
+    .layout .card > * { flex: none; }
+    .layout .card > :is(.reader,.fb) { flex: 1; min-height: 120px; overflow-y: auto; }
+    .layout .card > .actions { margin-top: auto; padding: 6px 0 3px; }
+    .layout .card:last-child > .actions { position: sticky; bottom: -12px; background: var(--card); }
+  }
+  @media screen and (min-width: 821px) and (max-height: 720px) {
+    main:has(.layout) { padding-block: 6px; }
+    main:has(.layout) .card { padding: 8px 12px; }
+    .layout .chips label { min-height: 35px; }
+    .layout .ratings { margin-block: 5px; }
+    .layout .card:last-child > .actions { bottom: -8px; }
+  }
   .todo { background: #fff3c4; }
   @media print { header.top, .actions, button { display: none !important; } body { background: #fff; } .card { border-color: #ccc; } }
 </style>
@@ -203,7 +258,7 @@
     const first = m.evidenceIds[0];
     const docTitle = el("h3", { style: "margin-top:10px" }, first + " · " + C.evidence[first].title);
     const reader = el("div", { class: "reader", tabindex: "0" }, C.evidence[first].body);
-    const hint = el("p", { class: "small muted" }, "Open a document to read it. Choose your supporting evidence separately in step 2.");
+    const hint = el("p", { class: "small muted" }, "Open a document here. Select your evidence in step 2.");
     const docs = el("div", { class: "ev-list" }, m.evidenceIds.map(id => {
       const e = C.evidence[id];
       return el("button", { class: id === first ? "active" : "", "aria-pressed": String(id === first),
@@ -251,7 +306,13 @@
         nextTask();
       } }, nextLabel());
       actions.replaceWith(feedback, el("div", { class: "actions" }, next));
+      const desktop = window.matchMedia("(min-width: 821px)").matches;
+      if (desktop) {
+        feedback.querySelector(".lock-note").textContent = "Answer locked · Evidence: " + [...draft.tags].join(", ");
+        taskPanel.scrollTop = 0;
+      }
       feedback.focus({ preventScroll: true });
+      if (desktop && window.innerHeight >= 650) return;
       const header = document.querySelector("header.top").getBoundingClientRect();
       window.scrollBy(0, feedback.getBoundingClientRect().top - header.bottom - 12);
     } }, "Confirm rating");
