@@ -156,6 +156,20 @@
   }
   .res-under { color: #8a4a00; }
   @media print { .card { overflow: visible; } tr { break-inside: avoid; } }
+  /* ---------- learner guide ---------- */
+  header.top .guide-btn { padding: 5px 12px; font-size: 14px; }
+  .guide-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; padding: 0; list-style: none; }
+  .guide-nav button { font-size: 13px; padding: 5px 10px; border-radius: 999px; }
+  .guide-nav button[aria-current="step"] { background: var(--sky); border-color: var(--sky); color: #fff; }
+  .guide-nav button.seen:not([aria-current="step"]) { background: var(--sky-l); }
+  .guide ul, .guide ol { padding-left: 22px; margin: 0 0 10px; } .guide li { margin-bottom: 6px; }
+  .guide .key { background: var(--sky-l); border-left: 4px solid var(--sky); border-radius: 8px; padding: 10px 12px; margin: 10px 0; font-weight: 600; }
+  .guide .example { background: #fff; border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+  .guide dl.terms { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 0; margin: 0; }
+  .guide dl.terms dt, .guide dl.terms dd { margin: 0; padding: 8px 8px; border-bottom: 1px solid var(--line); }
+  .guide dl.terms dt { font-weight: 700; }
+  @media (max-width: 620px) { .guide dl.terms { grid-template-columns: 1fr; } .guide dl.terms dt { border-bottom: 0; padding-bottom: 0; } }
+  .guide .practice-ev { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -166,6 +180,7 @@
     <span id="gaugeLabel">Wind risk</span>
   </div>
   <span class="progress" id="progress"></span>
+  <button class="guide-btn" id="guideBtn" hidden aria-label="Open the learner guide">Guide</button>
 </header>
 <main id="app" aria-live="polite"></main>
 
@@ -178,12 +193,12 @@
   const NAME = { F: "Fully achieved", P: "Partially achieved", N: "Not achieved" };
   const allTasks = C.mornings.flatMap(m => m.tasks.map(t => Object.assign({ morning: m.id, unit: m.unit }, t)));
 
-  const state = { screen: "start", morning: 0, task: 0, risk: 30, checks: {}, answers: {}, transfer: null, startedAt: null };
+  const state = { screen: "start", morning: 0, task: 0, risk: 30, checks: {}, answers: {}, transfer: null, startedAt: null, guideStep: 0, guideSeen: [0], guideReturn: null };
   const app = document.getElementById("app");
 
   // A separate checkpoint for each tab. No answers are sent to a server.
   const storageKey = "peribaca.sky.v3";
-  const stages = ["pre", "morning", "briefing", "transfer", "rubric", "post", "report"];
+  const stages = ["pre", "guide", "morning", "briefing", "transfer", "rubric", "post", "report"];
   function save() {
     if (state.screen === "start") return;
     try { sessionStorage.setItem(storageKey, JSON.stringify(state)); }
@@ -262,7 +277,7 @@
       el("div", { class: "card" }, el("h2", null, "How to play"),
         el("ul", { class: "rules" }, C.rules.map(r => el("li", null, r))),
         el("p", { class: "small muted", style: "margin-top:10px" }, C.ratingScaleNote),
-        el("p", { class: "small muted" }, "Allow 30–45 minutes for the game and 10 minutes each for the built-in pre-test and post-test. Progress stays in this tab. Three mornings, " + allTasks.length + " ratings and a transfer task.")),
+        el("p", { class: "small muted" }, "Allow 30–45 minutes for the game and 10 minutes each for the built-in pre-test and post-test. After the pre-test, a short learner guide (about 10 minutes) prepares you for the game. Progress stays in this tab. Three mornings, " + allTasks.length + " ratings and a transfer task.")),
       el("div", { class: "actions" }, el("button", { class: "primary", onclick: () => { state.startedAt = Date.now(); renderCheck("pre"); } }, "Start pre-test →"))
     );
   }
@@ -278,9 +293,9 @@
     const submit = el("button", { class: "primary", disabled: true, onclick: () => {
       if (!complete()) return;
       state.checks[stage] = C.checks.map((q, i) => answers[i] === q[3]);
-      state.screen = pre ? "morning" : "report";
+      state.screen = pre ? "guide" : "report";
       render();
-    } }, pre ? "Start Morning 1 →" : "See my assessment report →");
+    } }, pre ? "Continue to the learner guide →" : "See my assessment report →");
     submit.disabled = !complete();
     screen(el("div", { class: "card" }, el("h2", null, title),
       el("p", null, "Choose one answer per question. Both scores appear in your final report.")),
@@ -565,8 +580,92 @@
     );
   }
 
+  /* ---------- learner guide ---------- */
+  // Opens after the pre-test (so the pre-test measures prior knowledge) and from the header during the game.
+  const G = C.guide;
+  function renderGuide() {
+    document.getElementById("gaugeWrap").hidden = true;
+    const n = G.steps.length;
+    const i = Math.min(Math.max(state.guideStep || 0, 0), n - 1);
+    const s = G.steps[i];
+    state.guideSeen = Array.from(new Set([...(state.guideSeen || []), i]));
+    setProgress(G.title + " · Step " + (i + 1) + " of " + n);
+    const go = k => { state.guideStep = k; render(); };
+    const nav = el("ol", { class: "guide-nav", "aria-label": "Guide steps" }, G.steps.map((st, k) =>
+      el("li", null, el("button", { class: state.guideSeen.includes(k) ? "seen" : "", "aria-current": k === i ? "step" : false,
+        onclick: () => go(k) }, (k + 1) + ". " + st.title))));
+    const paras = arr => (arr || []).map(t => el("p", null, t));
+    const body = el("div", { class: "card guide" }, el("h2", null, s.title), paras(s.p));
+    if (s.table) body.append(el("table", null,
+      el("thead", null, el("tr", null, s.table.head.map(x => el("th", null, x)))),
+      el("tbody", null, s.table.rows.map(r => el("tr", null, r.map(x => el("td", null, x)))))));
+    if (s.key && !s.list) body.append(el("p", { class: "key" }, s.key));
+    if (s.p2) body.append(...paras(s.p2));
+    if (s.example) body.append(el("div", { class: "example" }, el("b", null, s.example.title), s.example.lines.map(x => el("div", null, x))));
+    if (s.p3) body.append(...paras(s.p3));
+    if (s.ol) body.append(el("ol", null, s.ol.map(x => el("li", null, x))));
+    if (s.listTitle) body.append(el("h3", { style: "margin-top:12px" }, s.listTitle));
+    if (s.list) body.append(el("ul", null, s.list.map(x => el("li", null, x))));
+    if (s.key && s.list) body.append(el("p", { class: "key" }, s.key));
+    if (s.terms) body.append(el("dl", { class: "terms" }, s.terms.flatMap(([t, d]) => [el("dt", null, t), el("dd", null, d)])));
+    if (s.practice) body.append(practiceRound(s.practice));
+
+    const inGame = !!state.guideReturn;
+    const back = el("button", { disabled: i === 0, onclick: () => go(i - 1) }, "← Back");
+    let next;
+    if (i < n - 1) next = el("button", { class: "primary", onclick: () => go(i + 1) }, "Next: " + G.steps[i + 1].title + " →");
+    else next = el("button", { class: "primary", onclick: leaveGuide }, inGame ? "Back to the game →" : "Start Morning 1 →");
+    const head = el("div", { class: "card" }, el("h2", null, G.title), el("p", { class: "muted" }, G.subtitle),
+      inGame ? el("p", null, el("button", { onclick: leaveGuide }, "← Back to the game")) : null, nav);
+    screen(head, body, el("div", { class: "actions" }, back, next));
+  }
+  function leaveGuide() {
+    state.screen = state.guideReturn || "morning";
+    state.guideReturn = null;
+    render();
+  }
+  function practiceRound(pr) {
+    const NAMES = { F: "Fully achieved", P: "Partially achieved", N: "Not achieved" };
+    let rating = null, source = null;
+    const out = el("div", { "aria-live": "polite" });
+    const check = el("button", { class: "primary", disabled: true, onclick: () => {
+      const diff = LEVEL[rating] - LEVEL[pr.answer];
+      const cls = diff > 0 ? "over" : diff < 0 ? "under" : "correct";
+      out.replaceChildren(el("div", { class: "fb " + cls },
+        el("p", null, pr.feedback[rating]),
+        el("p", { class: "small" }, (source === pr.key ? "✓ " : "✗ ") + "You selected evidence " + source + ". " + pr.keyNote)));
+    } }, "Check my answer");
+    const update = () => { check.disabled = !(rating && source); };
+    const rateBtns = el("div", { class: "ratings", role: "group", "aria-label": "Practice rating" },
+      ["F", "P", "N"].map(r => el("button", { "aria-pressed": "false", onclick: ev => {
+        rating = r;
+        for (const b of rateBtns.children) b.setAttribute("aria-pressed", String(b === ev.currentTarget));
+        update();
+      } }, NAMES[r])));
+    const chips = el("div", { class: "chips" }, pr.evidence.map(([id]) =>
+      el("label", null, el("input", { type: "radio", name: "practice-ev", autocomplete: "off", onchange: () => { source = id; update(); } }), " Evidence " + id)));
+    return el("div", { class: "card", style: "margin-top:12px" },
+      el("p", null, el("b", null, pr.situation)),
+      pr.evidence.map(([id, text]) => el("div", { class: "practice-ev" }, el("b", null, "Evidence " + id + ": "), text)),
+      el("h3", { style: "margin-top:8px" }, "1. Your rating"), rateBtns,
+      el("h3", null, "2. Select the strongest supporting evidence"), chips,
+      el("div", { class: "actions", style: "justify-content:flex-start" }, check), out);
+  }
+  function openGuide() {
+    if (state.screen === "guide") return;
+    state.guideReturn = state.screen;
+    // During the game the guide is mostly used to look up a term, so it opens on the Key terms step.
+    const terms = G.steps.findIndex(s => s.terms);
+    if (terms >= 0) state.guideStep = terms;
+    state.screen = "guide";
+    render();
+  }
+  document.getElementById("guideBtn").addEventListener("click", openGuide);
+
   function render() {
-    ({ pre: () => renderCheck("pre"), post: () => renderCheck("post"), rubric: renderTransferResult, start: renderStart, morning: renderMorning, briefing: renderBriefing, transfer: renderTransfer, report: renderReport })[state.screen]();
+    // The guide button is hidden on the start screen and during the tests, so it cannot help with test answers.
+    document.getElementById("guideBtn").hidden = ["start", "pre", "post", "guide"].includes(state.screen);
+    ({ pre: () => renderCheck("pre"), post: () => renderCheck("post"), rubric: renderTransferResult, guide: renderGuide, start: renderStart, morning: renderMorning, briefing: renderBriefing, transfer: renderTransfer, report: renderReport })[state.screen]();
   }
   try { restore(); render(); }
   catch (error) {

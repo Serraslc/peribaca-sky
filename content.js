@@ -41,7 +41,7 @@ const CONTENT = {
     "Watch the wind-risk gauge: over-rating a weak practice pushes it toward red."
   ],
 
-  ratingScaleNote: "We use a simplified scale (Fully / Partially / Not achieved) instead of TMMi's four-level N/P/L/F scale. \"Fully\" means every practice of the goal is in place and you can see it in the evidence.",
+  ratingScaleNote: "We use a simplified scale (Fully / Partially / Not achieved) instead of TMMi's four-level N/P/L/F scale. \"Fully\" means the practices of the goal are clearly in place and the evidence convincingly shows it. It does not mean every detail is perfect: TMMi is not a checklist. TMMi's \"Largely\" level is merged into \"Partially\" here.",
 
   /* ---------- EVIDENCE ITEMS ---------- */
   evidence: {
@@ -105,7 +105,7 @@ WEB TEAM – release checklist v2.7 (February)
 GÖKKARAR MOBILE – release checklist v3.4 (March)
 Team lead: Onur Baysal (mobile team, hired last year)
  ☑ Unit tests green
- ☑ Smoke test on my own phone
+ ☑ Quick check on my own phone
  ☑ Build signed
  ☑ Store screenshots updated` },
 
@@ -205,7 +205,7 @@ History
 
 Retest by: –
 Linked test case: –
-Triage / CCB decision: –` },
+Disposition decision: –` },
 
     E10: { unit: "All", type: "Interview", title: "Interview with pilot Deniz Aksoy",
       body:
@@ -320,7 +320,7 @@ Nobody from the software side has ever asked us what conditions we fly in, or co
           why: "The environment was implemented and runs, and it has generic test data. But the data is one fixed calm reading, and there is no evidence of a pre-cycle smoke test.",
           tmmiRef: "TMMi v2.0, 2.5 Test Environment, G2 \"Perform Test Environment Implementation\", p. 62. Practices: P2.1 Implement the test environment (p. 62), P2.2 Create generic test data (p. 63), P2.3 Specify test environment smoke test (p. 63), P2.4 Perform test environment smoke test (p. 63).",
           misconception: { label: "\"If the environment runs, it is good enough.\"",
-            text: "The mock always responds, but that only proves it is running. An smoke test would have checked that it can produce the conditions the tests need, such as a gust above the limit. If the environment runs, that does not mean it is good enough." },
+            text: "The mock always responds, but that only proves it is running. A smoke test would have checked that it can produce the conditions the tests need, such as a gust above the limit. If the environment runs, that does not mean it is good enough." },
           under: "An environment exists and test runs use it, so the goal is partially achieved. The gaps are realistic test data and a smoke test.",
           practice: "At Level 2, an environment is checked with a smoke test before testing starts, and its test data covers the conditions that matter for the risks." }
       ]
@@ -361,6 +361,163 @@ Nobody from the software side has ever asked us what conditions we fly in, or co
       { part: "B. Rating 2 (product quality)",   two: "Correct rating and a reason tied to the evidence", one: "Correct rating without a valid reason, or a neighbouring rating with a valid reason", zero: "Otherwise" },
       { part: "C. Rating 3 (environment)",       two: "Correct rating and a reason tied to the evidence", one: "Correct rating without a valid reason, or a neighbouring rating with a valid reason", zero: "Otherwise" },
       { part: "D. Corrective action",            two: "Targets a real gap, names an owner and a due date, and says how closure is checked", one: "One of these is missing", zero: "Vague (\"improve testing\")" }
+    ]
+  },
+
+  /* ---------- LEARNER GUIDE (read before Morning 1; also opens from the "Guide" button) ---------- */
+  guide: {
+    title: "Learner guide",
+    subtitle: "Read this before you play. It takes about 10 minutes.",
+    steps: [
+      {
+        title: "Welcome: why this game?",
+        p: [
+          "Peribaca Sky is a short game about TMMi, the Test Maturity Model integration. You play it alone. The game takes about 30–45 minutes, plus about 10 minutes each for a short pre-test and post-test.",
+          "Many companies say \"we test properly\": they have a policy document, a signed test plan and a high pass rate. TMMi asks a harder question: is testing really managed, and can you see that in the evidence? In this game you answer that question for one company.",
+          "Why a balloon company? Because here a testing gap has a visible cost: if the app says \"fly\" on a dangerous morning, people are put at risk. The company is fictional, but its testing problems are realistic."
+        ],
+        listTitle: "What you need before you start",
+        list: [
+          "Basic testing terms: test case, test plan, bug tracker (for example Jira).",
+          "No knowledge of balloons or weather. The only rule is in this guide.",
+          "No TMMi knowledge. This guide gives you everything you need."
+        ]
+      },
+      {
+        title: "What you will learn",
+        p: ["After the game you should be able to:"],
+        list: [
+          "Decide from evidence whether a TMMi Level 2 goal is fully, partially or not achieved, and explain why a document, a signature or a \"Closed\" ticket is not enough on its own.",
+          "Explain how a missing product risk and an unrealistic test environment let a safety-related bug reach real users.",
+          "Suggest Level 2 corrective actions, each with an owner and a due date."
+        ],
+        key: "The main idea: a document, a signature or a \"Closed\" ticket is not proof on its own. Look for evidence that the practice is known, used and checked.",
+        p2: [
+          "How you will know you learned it: a short transfer task asks you to use the same thinking on a new company, and your final report compares your ratings with expert ratings and shows your pre-test and post-test scores."
+        ]
+      },
+      {
+        title: "TMMi in five minutes",
+        p: [
+          "TMMi is a model for judging and improving how mature an organization's testing is. It has five maturity levels. Each level builds on the one below it."
+        ],
+        table: {
+          head: ["Level", "Name", "In one sentence"],
+          rows: [
+            ["1", "Initial", "Testing is informal and ad hoc."],
+            ["2", "Managed", "Basic test practices are in place: test policy and strategy, test planning, test monitoring and control, test design and execution, and a test environment. This game is about Level 2."],
+            ["3", "Defined", "Standard test processes are used across the whole organization, and testing starts early."],
+            ["4", "Measured", "Testing and product quality are measured and evaluated with data."],
+            ["5", "Optimization", "The test process is improved continuously."]
+          ]
+        },
+        p2: [
+          "How TMMi is built: each level has process areas. Each process area has goals, and each goal has practices. Goals describe what must be achieved. Practices describe what organizations typically do to achieve a goal."
+        ],
+        example: {
+          title: "Example from this game",
+          lines: [
+            "Process area: Test Environment",
+            "Goal: Develop test environment requirements",
+            "Practice: Elicit test environment and generic test data needs (ask the people who know, such as the pilots, which conditions the test environment must be able to produce)"
+          ]
+        },
+        p3: [
+          "A TMMi assessor collects evidence and rates each goal. In this game you are the assessor.",
+          "TMMi uses four ratings: Not, Partially, Largely and Fully achieved. To keep the decision simple, we use three:"
+        ],
+        list: [
+          "Fully achieved: the practices are clearly in place, and there is consistent, convincing evidence. It does not mean 100% perfect: TMMi says it is not a checklist (TMMi v2.0, p. 15).",
+          "Partially achieved: something is in place, but an important part is missing. (TMMi's \"Largely\" is included here.)",
+          "Not achieved: little or nothing of the goal is in place."
+        ]
+      },
+      {
+        title: "The three mornings",
+        p: ["Each morning covers one unit of TMMi Level 2. There are 9 goals to rate in total, two to four per morning. Use the question on the right to guide your reading."],
+        table: {
+          head: ["Morning", "Process areas", "The question to ask"],
+          rows: [
+            ["1 · K1", "Test Policy and Strategy", "Is there a test policy and a test strategy that everyone knows and follows, or only a document?"],
+            ["2 · K2", "Test Planning; Test Monitoring and Control", "Were the important product risks planned for? Do reports show product quality, not only pass rates? Are corrective actions owned and closed?"],
+            ["3 · K3", "Test Design and Execution; Test Environment", "Were test cases designed with techniques? Were bugs closed properly? Does the test environment represent real conditions?"]
+          ]
+        }
+      },
+      {
+        title: "Key terms",
+        p: ["These terms appear in the evidence and the feedback. You can come back to this page at any time with the Guide button at the top."],
+        terms: [
+          ["Boundary value analysis", "A test design technique that tests values at and just around a limit. For the rule \"gusts of 20 km/h or more mean don't fly\", you test 19, 20 and 21 km/h."],
+          ["Corrective action", "An action to fix a problem found while monitoring testing. It needs an owner and a due date, and it is tracked until it is closed."],
+          ["Evidence", "Documents, records, emails, logs or interview notes that show what really happens, not only what was planned."],
+          ["Exit criteria", "Conditions that must be met before testing can be called finished, for example \"no open high-severity bugs\"."],
+          ["Generic test data", "Data stored in the test environment that many tests use, for example a set of wind readings."],
+          ["Gust", "A short burst of stronger wind. For balloons, gusts matter as much as the average wind."],
+          ["Incident disposition", "The decision about what happens to a reported bug: fix it, defer it or reject it, and who checks the fix."],
+          ["Mock / simulator", "A fake component used in testing instead of the real one, for example a program that pretends to be the wind sensors."],
+          ["Product risk", "Something that could go wrong with the product and harm users or the business, for example the app saying \"fly\" in dangerous wind."],
+          ["Retest", "Running a failed test again after a fix, to confirm that the fix works."],
+          ["Smoke test (test environment)", "A quick check before testing starts that the test environment works and can provide what the tests need."],
+          ["Stakeholder", "Anyone involved in or affected by testing, for example developers, managers and pilots."],
+          ["Test design technique", "A systematic way to choose test cases, for example boundary value analysis or equivalence partitioning."],
+          ["Test environment", "The hardware, software, tools and data used to run tests."],
+          ["Test incident", "Something unexpected found during testing that must be investigated, often a bug."],
+          ["Test policy", "A short, high-level document that says what testing means for the organization and what its goals are."],
+          ["Test strategy", "A description of how testing is done across projects, for example which test levels are used and which risks get extra testing."]
+        ]
+      },
+      {
+        title: "How to play, step by step",
+        ol: [
+          "You have already read \"The situation\" and done the pre-test. Next comes Morning 1.",
+          "Each morning, open every document in the evidence pack on the left and read it before you rate.",
+          "Read the goal and the question on the right. In step 1, choose Fully, Partially or Not achieved.",
+          "In step 2, select the one piece of evidence that supports your rating most strongly.",
+          "Press Confirm rating. Your answer is then locked, just like in a real assessment report.",
+          "Read the feedback: your rating and the expert rating, why the expert chose it, the key evidence, the TMMi basis with page numbers, and what Level 2 would look like at Peribaca Sky. If you over-rated, a box names the misconception that misled you. Then press Next.",
+          "Watch the wind-risk gauge at the top. A correct rating with the key evidence lowers it. A correct rating with weaker evidence raises it a little, an under-rating raises it more, and an over-rating raises it most. At red, the game warns you which goal is at high risk.",
+          "After the three mornings, the morning briefing shows the pilot's account and how your ratings link to the app's \"fly\" decision.",
+          "Then do the transfer task for a new company and score your answers with the rubric.",
+          "Finish with the post-test. Your assessment report shows everything, and you can print it or save it as a PDF.",
+          "Your progress is saved in this browser tab. Do not close the tab until you have printed your report."
+        ],
+        listTitle: "Tips for a good assessor",
+        list: [
+          "For every goal, ask four questions: Is it written down? Do the people who need it know it? Is it actually used? Is it checked?",
+          "Look for names, dates and signs of use, not only for the existence of a document.",
+          "If you cannot decide between two ratings, ask: what exactly is missing?"
+        ]
+      },
+      {
+        title: "Practice round (not scored)",
+        p: ["Try one rating before the real game: choose a rating and the strongest evidence, then check your answer. This example is not part of Peribaca Sky and is not scored."],
+        practice: {
+          situation: "A café chain's ordering app has a team rule: \"Every release is tested on 3 phone models before it goes live.\" How well is this rule in place?",
+          evidence: [
+            ["A", "Team rule page, approved by the team lead in March: \"Every release is tested on 3 phone models before it goes live.\""],
+            ["B", "Release log since March: 5 releases. 2 were tested on 3 phone models. 3 were tested on one phone only."]
+          ],
+          answer: "P",
+          key: "B",
+          feedback: {
+            F: "Not quite. The rule exists and is approved (evidence A), but the release log (evidence B) shows that it was followed in only 2 of 5 releases. A written rule alone is not proof.",
+            P: "Right. The rule exists and is sometimes followed, so something is in place. But it was skipped in 3 of 5 releases, so an important part is missing.",
+            N: "Not quite. The rule is written, approved and was followed twice, so something is in place. \"Not achieved\" would mean little or nothing is in place."
+          },
+          keyNote: "The key evidence is B, the release log, because it shows what really happens. Evidence A only shows what should happen."
+        }
+      },
+      {
+        title: "Ready to start",
+        list: [
+          "The rule: average wind of 15 km/h or more, or gusts of 20 km/h or more, means \"don't fly\".",
+          "You are the outside test lead, acting as a TMMi assessor.",
+          "Read all evidence first, then choose a rating, select your strongest evidence and confirm.",
+          "Fully = clearly in place with convincing evidence. Partially = something is missing. Not = little or nothing in place.",
+          "During the game, the Guide button at the top opens this guide again, for example to look up a term."
+        ]
+      }
     ]
   }
 };
