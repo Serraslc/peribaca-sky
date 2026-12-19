@@ -609,6 +609,7 @@
     if (s.key && s.list) body.append(el("p", { class: "key" }, s.key));
     if (s.terms) body.append(el("dl", { class: "terms" }, s.terms.flatMap(([t, d]) => [el("dt", null, t), el("dd", null, d)])));
     if (s.practice) body.append(practiceRound(s.practice));
+    if (s.after) body.append(...paras(s.after));
 
     const inGame = !!state.guideReturn;
     const back = el("button", { disabled: i === 0, onclick: () => go(i - 1) }, "← Back");

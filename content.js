@@ -392,7 +392,7 @@ Nobody from the software side has ever asked us what conditions we fly in, or co
           "Suggest Level 2 corrective actions, each with an owner and a due date."
         ],
         key: "The main idea: a document, a signature or a \"Closed\" ticket is not proof on its own. Look for evidence that the practice is known, used and checked.",
-        p2: [
+        after: [
           "How you will know you learned it: a short transfer task asks you to use the same thinking on a new company, and your final report compares your ratings with expert ratings and shows your pre-test and post-test scores."
         ]
       },
